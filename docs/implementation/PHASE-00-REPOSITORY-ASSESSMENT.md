@@ -16,10 +16,10 @@ Deployment-level IAM validation, lifecycle-worker behavior, operational/retentio
 ## 2. Current repository inventory
 
 ### Present
-- Go module: `go.mod`, `go.sum`; module path `github.com/NAEOS-foundation/naeos-intelligence`; Go baseline `1.26.10`.
+- Go module: `go.mod`, `go.sum`; module path `github.com/NAEOS-foundation/naeos-intelligence`; Go baseline `1.26.11` (security-patched uplift from `1.26.10`).
 - Service entrypoint: `cmd/naeos-intelligence/main.go` and bootstrap test.
 - Separate migration command: `cmd/naeos-intelligence-migrate/main.go`.
-- Application packages: `internal/config`, `internal/governance`, `internal/httpapi`, `internal/model`, `internal/observability`, `internal/policy`, `internal/postgres`, `internal/runtime`.
+- Application packages: `internal/config`, `internal/governance`, `internal/httpapi`, `internal/intelligence`, `internal/model`, `internal/observability`, `internal/policy`, `internal/postgres`, `internal/runtime`.
 - PostgreSQL migration: `migrations/00001_request_persistence.sql`.
 - API contract: `api/openapi.yaml`.
 - Makefile and GitHub Actions workflow: `Makefile`, `.github/workflows/ci.yml`.
