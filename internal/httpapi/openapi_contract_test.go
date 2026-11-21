@@ -122,6 +122,6 @@ func TestOpenAPIProblemEnvelopeAndInputBounds(t *testing.T) {
 	requestSchema := sectionBetween(t, spec, "    Request:\n", "    CancellationAccepted:\n")
 	assertOpenAPIContains(t, requestSchema,
 		"approval_required: { type: boolean }",
-		"execution_mode: { type: string, const: analysis_only }",
+		"execution_mode: { type: string, enum: [analysis_only, governed] }",
 	)
 }
