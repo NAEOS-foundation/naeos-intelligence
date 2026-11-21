@@ -162,10 +162,6 @@ func (h *Handler) analyze(w http.ResponseWriter, r *http.Request) {
 		writeProblem(w, r, http.StatusUnauthorized, "UNAUTHENTICATED", "Authentication is required")
 		return
 	}
-	if h.orchestrator == nil {
-		writeProblem(w, r, http.StatusServiceUnavailable, "SERVICE_UNAVAILABLE", "Intelligence pipeline is not configured")
-		return
-	}
 	req, err := h.store.Get(r.Context(), p.OwnerID(), r.PathValue("request_id"))
 	if errors.Is(err, ErrNotFound) {
 		writeProblem(w, r, http.StatusNotFound, "RESOURCE_NOT_FOUND", "Request was not found")
@@ -173,6 +169,14 @@ func (h *Handler) analyze(w http.ResponseWriter, r *http.Request) {
 	}
 	if err != nil {
 		writeProblem(w, r, http.StatusInternalServerError, "INTERNAL_ERROR", "Request could not be retrieved")
+		return
+	}
+	if req.ExecutionMode == "governed" {
+		writeProblem(w, r, http.StatusConflict, "EXECUTION_NOT_AUTHORIZED", "governed requests cannot run through the analysis endpoint; approval alone does not authorize execution")
+		return
+	}
+	if h.orchestrator == nil {
+		writeProblem(w, r, http.StatusServiceUnavailable, "SERVICE_UNAVAILABLE", "Intelligence pipeline is not configured")
 		return
 	}
 
