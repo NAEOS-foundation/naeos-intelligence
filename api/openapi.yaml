@@ -266,7 +266,7 @@ components:
             properties:
               type: { type: string, minLength: 1, maxLength: 64 }
               reference: { type: string, minLength: 1, maxLength: 1024 }
-        execution_mode: { type: string, const: analysis_only }
+        execution_mode: { type: string, enum: [analysis_only, governed] }
         desired_outputs:
           type: array
           maxItems: 50
