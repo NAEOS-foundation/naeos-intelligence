@@ -156,6 +156,49 @@ func (h *Handler) cancel(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusAccepted, CancellationAccepted{RequestID: req.RequestID, Status: req.Status, Message: "Cancellation was accepted or request is already cancelled"})
 }
 
+func (h *Handler) approve(w http.ResponseWriter, r *http.Request) {
+	p, ok := principalFrom(r.Context())
+	if !ok {
+		writeProblem(w, r, http.StatusUnauthorized, "UNAUTHENTICATED", "Authentication is required")
+		return
+	}
+	var input ApprovalDecisionInput
+	if err := decodeBody(w, r, &input); err != nil {
+		status := http.StatusBadRequest
+		code := "INVALID_REQUEST"
+		if errors.Is(err, errPayloadTooLarge) {
+			status = http.StatusRequestEntityTooLarge
+			code = "PAYLOAD_TOO_LARGE"
+		}
+		writeProblem(w, r, status, code, err.Error())
+		return
+	}
+	if err := validateApprovalDecision(input); err != nil {
+		writeProblem(w, r, http.StatusUnprocessableEntity, "UNPROCESSABLE_REQUEST", err.Error())
+		return
+	}
+	// Bind the approver to the verified principal. Caller-supplied identity fields are not accepted as authority.
+	decision, err := h.store.RecordApprovalDecision(r.Context(), p.ClientID, r.PathValue("request_id"), input.Decision, p.ClientID, input.Reason)
+	if errors.Is(err, ErrNotFound) {
+		writeProblem(w, r, http.StatusNotFound, "RESOURCE_NOT_FOUND", "Request was not found")
+		return
+	}
+	if err != nil {
+		writeProblem(w, r, http.StatusInternalServerError, "INTERNAL_ERROR", "Approval decision could not be recorded")
+		return
+	}
+	writeJSON(w, http.StatusOK, ApprovalDecisionResponse{
+		RequestID:        decision.RequestID,
+		Action:           decision.Action,
+		ExecutionMode:    decision.ExecutionMode,
+		Decision:         decision.Decision,
+		ApprovedBy:       decision.ApprovedBy,
+		Reason:           decision.Reason,
+		ApprovalRequired: decision.ApprovalRequired,
+		CreatedAt:        decision.CreatedAt,
+	})
+}
+
 func (h *Handler) analyze(w http.ResponseWriter, r *http.Request) {
 	p, ok := principalFrom(r.Context())
 	if !ok {

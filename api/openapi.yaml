@@ -305,6 +305,27 @@ components:
         request_id: { type: string }
         status: { $ref: "#/components/schemas/Status" }
         message: { type: string, maxLength: 1000 }
+    ApprovalDecisionInput:
+      type: object
+      additionalProperties: false
+      required: [decision]
+      properties:
+        decision: { type: string, enum: [approved, denied, rejected] }
+        reason: { type: string, maxLength: 1000 }
+    ApprovalDecisionResponse:
+      type: object
+      additionalProperties: false
+      required: [request_id, action, execution_mode, decision, approval_required, created_at]
+      properties:
+        request_id: { type: string }
+        action: { type: string }
+        execution_mode: { type: string }
+        decision: { type: string }
+        approved_by: { type: string, maxLength: 256 }
+        reason: { type: string, maxLength: 1000 }
+        approval_required: { type: boolean }
+        created_at: { type: string, format: date-time }
+
     AnalyzeInput:
       type: object
       additionalProperties: false
