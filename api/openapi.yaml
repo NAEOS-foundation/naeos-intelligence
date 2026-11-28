@@ -161,6 +161,44 @@ paths:
         "429":
           $ref: "#/components/responses/Problem"
           description: RATE_LIMITED — too many requests; please slow down
+        "503":
+          $ref: "#/components/responses/Problem"
+          description: SERVICE_UNAVAILABLE — authentication verifier is not configured; protected requests fail closed
+  /intelligence/requests/{request_id}/approval:
+    parameters:
+      - $ref: "#/components/parameters/RequestIDPath"
+    post:
+      operationId: recordApprovalDecision
+      summary: Record an approval decision for a governed request; requires intelligence:approve scope and a verified human subject
+      security:
+        - bearerAuth: [intelligence:approve]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApprovalDecisionInput"
+      responses:
+        "200":
+          description: Approval decision recorded
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApprovalDecisionResponse" }
+        "401":
+          $ref: "#/components/responses/Problem"
+          description: UNAUTHENTICATED — missing or invalid credentials
+        "403":
+          $ref: "#/components/responses/Problem"
+          description: FORBIDDEN — authenticated client lacks the required scope
+        "404":
+          $ref: "#/components/responses/Problem"
+          description: RESOURCE_NOT_FOUND — request does not exist or is not accessible to the client
+        "409":
+          $ref: "#/components/responses/Problem"
+          description: CONFLICT — approval is not valid for the current request state
+        "429":
+          $ref: "#/components/responses/Problem"
+          description: RATE_LIMITED — too many requests; please slow down
         "500":
           $ref: "#/components/responses/Problem"
           description: INTERNAL_ERROR — cancellation could not be processed
@@ -199,6 +237,9 @@ paths:
         "404":
           $ref: "#/components/responses/Problem"
           description: RESOURCE_NOT_FOUND — request does not exist or is not accessible to the client
+        "409":
+          $ref: "#/components/responses/Problem"
+          description: EXECUTION_NOT_AUTHORIZED — governed requests cannot run through the analysis endpoint
         "413":
           $ref: "#/components/responses/Problem"
           description: PAYLOAD_TOO_LARGE — request body exceeds the configured limit
@@ -266,7 +307,7 @@ components:
             properties:
               type: { type: string, minLength: 1, maxLength: 64 }
               reference: { type: string, minLength: 1, maxLength: 1024 }
-        execution_mode: { type: string, const: analysis_only }
+        execution_mode: { type: string, enum: [analysis_only, governed] }
         desired_outputs:
           type: array
           maxItems: 50
@@ -293,7 +334,7 @@ components:
         request_id: { type: string }
         status: { $ref: "#/components/schemas/Status" }
         purpose: { type: string }
-        execution_mode: { type: string, const: analysis_only }
+        execution_mode: { type: string, enum: [analysis_only, governed] }
         approval_required: { type: boolean }
         created_at: { type: string, format: date-time }
         updated_at: { type: string, format: date-time }
@@ -305,6 +346,28 @@ components:
         request_id: { type: string }
         status: { $ref: "#/components/schemas/Status" }
         message: { type: string, maxLength: 1000 }
+    ApprovalDecisionInput:
+      type: object
+      additionalProperties: false
+      required: [decision]
+      properties:
+        decision: { type: string, enum: [approved, denied, rejected] }
+        approved_by: { type: string, maxLength: 256, deprecated: true, description: "Ignored by the server; approver identity is derived from the verified JWT subject." }
+        reason: { type: string, maxLength: 1000 }
+    ApprovalDecisionResponse:
+      type: object
+      additionalProperties: false
+      required: [request_id, action, execution_mode, decision, approval_required, created_at]
+      properties:
+        request_id: { type: string }
+        action: { type: string }
+        execution_mode: { type: string }
+        decision: { type: string }
+        approved_by: { type: string, maxLength: 256 }
+        reason: { type: string, maxLength: 1000 }
+        approval_required: { type: boolean }
+        created_at: { type: string, format: date-time }
+
     AnalyzeInput:
       type: object
       additionalProperties: false

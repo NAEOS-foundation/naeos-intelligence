@@ -87,7 +87,27 @@ func TestOpenAPIOperationContracts(t *testing.T) {
 		"\"503\":\n          $ref: \"#/components/responses/Problem\"",
 	)
 
-}
+	approval := sectionBetween(t, spec, "  /intelligence/requests/{request_id}/approval:\n", "components:\n")
+	assertOpenAPIContains(t, approval,
+		"operationId: recordApprovalDecision",
+		"bearerAuth: [intelligence:approve]",
+		"\"200\":",
+		"#/components/schemas/ApprovalDecisionResponse",
+		"\"404\":\n          $ref: \"#/components/responses/Problem\"",
+		"\"409\":\n          $ref: \"#/components/responses/Problem\"",
+	)
+
+	approvalInput := sectionBetween(t, spec, "    ApprovalDecisionInput:\n", "    ApprovalDecisionResponse:\n")
+	assertOpenAPIContains(t, approvalInput,
+		"decision: { type: string, enum: [approved, denied, rejected] }",
+	)
+
+	approvalResponse := sectionBetween(t, spec, "    ApprovalDecisionResponse:\n", "")
+	assertOpenAPIContains(t, approvalResponse,
+		"approval_required: { type: boolean }",
+		"created_at: { type: string, format: date-time }",
+	)
+
 
 func TestOpenAPIProblemEnvelopeAndInputBounds(t *testing.T) {
 	spec := readOpenAPISpec(t)
@@ -113,7 +133,7 @@ func TestOpenAPIProblemEnvelopeAndInputBounds(t *testing.T) {
 	assertOpenAPIContains(t, requestInput,
 		"purpose: { type: string, minLength: 1, maxLength: 2000 }",
 		"maxItems: 100",
-		"execution_mode: { type: string, const: analysis_only }",
+		"execution_mode: { type: string, enum: [analysis_only, governed] }",
 		"maxItems: 50",
 		"maxProperties: 50",
 		"additionalProperties: { type: string, maxLength: 256 }",
@@ -122,6 +142,6 @@ func TestOpenAPIProblemEnvelopeAndInputBounds(t *testing.T) {
 	requestSchema := sectionBetween(t, spec, "    Request:\n", "    CancellationAccepted:\n")
 	assertOpenAPIContains(t, requestSchema,
 		"approval_required: { type: boolean }",
-		"execution_mode: { type: string, const: analysis_only }",
+		"execution_mode: { type: string, enum: [analysis_only, governed] }",
 	)
 }

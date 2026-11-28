@@ -36,6 +36,8 @@ func NewHandler(store Store, auth Authenticator, limiter *ratelimit.Limiter, val
 	h.mux.Handle("POST /api/v1/intelligence/requests", auth.Middleware("intelligence:write", http.HandlerFunc(h.submit)))
 	h.mux.Handle("GET /api/v1/intelligence/requests/{request_id}", auth.Middleware("intelligence:read", http.HandlerFunc(h.get)))
 	h.mux.Handle("POST /api/v1/intelligence/requests/{request_id}/cancel", auth.Middleware("intelligence:write", http.HandlerFunc(h.cancel)))
+	h.mux.Handle("POST /api/v1/intelligence/requests/{request_id}/approval", auth.Middleware("intelligence:approve", http.HandlerFunc(h.approve)))
+
 	h.mux.Handle("POST /api/v1/intelligence/requests/{request_id}/analyze", auth.Middleware("intelligence:read", http.HandlerFunc(h.analyze)))
 
 	var wrapped http.Handler = h.mux
@@ -99,7 +101,7 @@ func (h *Handler) submit(w http.ResponseWriter, r *http.Request) {
 		writeProblem(w, r, http.StatusBadRequest, "INVALID_REQUEST", "Idempotency-Key must not exceed 255 characters")
 		return
 	}
-	req, replay, err := h.store.Create(r.Context(), principal.ClientID, key, input, requestIDFrom(r))
+	req, replay, err := h.store.Create(r.Context(), principal.OwnerID(), key, input, requestIDFrom(r))
 	if errors.Is(err, ErrIdempotencyConflict) {
 		writeProblem(w, r, http.StatusConflict, "CONFLICT", "Idempotency key was used with a different request payload")
 		return
@@ -122,7 +124,7 @@ func (h *Handler) get(w http.ResponseWriter, r *http.Request) {
 		writeProblem(w, r, http.StatusUnauthorized, "UNAUTHENTICATED", "Authentication is required")
 		return
 	}
-	req, err := h.store.Get(r.Context(), p.ClientID, r.PathValue("request_id"))
+	req, err := h.store.Get(r.Context(), p.OwnerID(), r.PathValue("request_id"))
 	if errors.Is(err, ErrNotFound) {
 		writeProblem(w, r, http.StatusNotFound, "RESOURCE_NOT_FOUND", "Request was not found")
 		return
@@ -140,7 +142,7 @@ func (h *Handler) cancel(w http.ResponseWriter, r *http.Request) {
 		writeProblem(w, r, http.StatusUnauthorized, "UNAUTHENTICATED", "Authentication is required")
 		return
 	}
-	req, err := h.store.Cancel(r.Context(), p.ClientID, r.PathValue("request_id"), requestIDFrom(r))
+	req, err := h.store.Cancel(r.Context(), p.OwnerID(), r.PathValue("request_id"), requestIDFrom(r))
 	if errors.Is(err, ErrNotFound) {
 		writeProblem(w, r, http.StatusNotFound, "RESOURCE_NOT_FOUND", "Request was not found")
 		return
@@ -156,23 +158,83 @@ func (h *Handler) cancel(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusAccepted, CancellationAccepted{RequestID: req.RequestID, Status: req.Status, Message: "Cancellation was accepted or request is already cancelled"})
 }
 
+func (h *Handler) approve(w http.ResponseWriter, r *http.Request) {
+	p, ok := principalFrom(r.Context())
+	if !ok {
+		writeProblem(w, r, http.StatusUnauthorized, "UNAUTHENTICATED", "Authentication is required")
+		return
+	}
+	var input ApprovalDecisionInput
+	if err := decodeBody(w, r, &input); err != nil {
+		status := http.StatusBadRequest
+		code := "INVALID_REQUEST"
+		if errors.Is(err, errPayloadTooLarge) {
+			status = http.StatusRequestEntityTooLarge
+			code = "PAYLOAD_TOO_LARGE"
+		}
+		writeProblem(w, r, status, code, err.Error())
+		return
+	}
+	if err := validateApprovalDecision(input); err != nil {
+		writeProblem(w, r, http.StatusUnprocessableEntity, "UNPROCESSABLE_REQUEST", err.Error())
+		return
+	}
+	approverID := p.ApproverID()
+	if approverID == "" {
+		writeProblem(w, r, http.StatusForbidden, "FORBIDDEN", "A verified human subject is required to approve governed requests")
+		return
+	}
+	decisionValue := strings.ToLower(strings.TrimSpace(input.Decision))
+	if decisionValue == "denied" {
+		decisionValue = "rejected"
+	}
+	decision, err := h.store.RecordApprovalDecision(r.Context(), p.OwnerID(), r.PathValue("request_id"), decisionValue, approverID, input.Reason)
+	if errors.Is(err, ErrNotFound) {
+		writeProblem(w, r, http.StatusNotFound, "RESOURCE_NOT_FOUND", "Request was not found")
+		return
+	}
+	if errors.Is(err, ErrConflict) {
+		writeProblem(w, r, http.StatusConflict, "CONFLICT", "Approval is not valid for the current request state")
+		return
+	}
+	if err != nil {
+		writeProblem(w, r, http.StatusInternalServerError, "INTERNAL_ERROR", "Approval decision could not be recorded")
+		return
+	}
+	writeJSON(w, http.StatusOK, ApprovalDecisionResponse{
+		RequestID:        decision.RequestID,
+		Action:           decision.Action,
+		ExecutionMode:    decision.ExecutionMode,
+		Decision:         decision.Decision,
+		ApprovedBy:       decision.ApprovedBy,
+		Reason:           decision.Reason,
+		ApprovalRequired: decision.ApprovalRequired,
+		CreatedAt:        decision.CreatedAt,
+	})
+}
+
+
 func (h *Handler) analyze(w http.ResponseWriter, r *http.Request) {
 	p, ok := principalFrom(r.Context())
 	if !ok {
 		writeProblem(w, r, http.StatusUnauthorized, "UNAUTHENTICATED", "Authentication is required")
 		return
 	}
-	if h.orchestrator == nil {
-		writeProblem(w, r, http.StatusServiceUnavailable, "SERVICE_UNAVAILABLE", "Intelligence pipeline is not configured")
-		return
-	}
-	req, err := h.store.Get(r.Context(), p.ClientID, r.PathValue("request_id"))
+	req, err := h.store.Get(r.Context(), p.OwnerID(), r.PathValue("request_id"))
 	if errors.Is(err, ErrNotFound) {
 		writeProblem(w, r, http.StatusNotFound, "RESOURCE_NOT_FOUND", "Request was not found")
 		return
 	}
 	if err != nil {
 		writeProblem(w, r, http.StatusInternalServerError, "INTERNAL_ERROR", "Request could not be retrieved")
+		return
+	}
+	if req.ExecutionMode == "governed" {
+		writeProblem(w, r, http.StatusConflict, "EXECUTION_NOT_AUTHORIZED", "governed requests cannot run through the analysis endpoint; approval alone does not authorize execution")
+		return
+	}
+	if h.orchestrator == nil {
+		writeProblem(w, r, http.StatusServiceUnavailable, "SERVICE_UNAVAILABLE", "Intelligence pipeline is not configured")
 		return
 	}
 
@@ -198,7 +260,7 @@ func (h *Handler) analyze(w http.ResponseWriter, r *http.Request) {
 		contextInputs = append(contextInputs, intctx.SourceInput{Type: s.Type, Reference: s.Reference})
 	}
 
-	result, err := h.orchestrator.Run(r.Context(), p.ClientID, req.RequestID, req.Purpose, req.ExecutionMode, contextInputs, desiredOutputs, model.Request{}, nil)
+	result, err := h.orchestrator.Run(r.Context(), p.OwnerID(), req.RequestID, req.Purpose, req.ExecutionMode, contextInputs, desiredOutputs, model.Request{}, nil)
 	if err != nil {
 		writeProblem(w, r, http.StatusInternalServerError, "INTERNAL_ERROR", "Intelligence analysis could not be completed")
 		return
