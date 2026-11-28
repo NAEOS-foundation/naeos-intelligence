@@ -1,5 +1,7 @@
 # Intelligence Database Runtime Role and Privilege Matrix
 
+**Status:** Proposed — review required; not an authorization to change database grants  
+**Scope:** NAEOS Intelligence application and migration workloads against the database placement selected in ADR-005. ADR-005 states `naeos.db` remains the Intelligence database; `naeos-crm-production` is selected as hosted Supabase Auth IdP. A move of Intelligence persistence into the CRM Supabase PostgreSQL project is not approved by ADR-005 and requires a separate explicit architecture decision.
 **Status:** Proposed — refreshed with read-only staging evidence on 2026-11-22; not grant-ready and not an authorization to change database grants  
 **Scope:** NAEOS Intelligence application and migration workloads against the shared staging Supabase project naeos.db (kqmhpsftijskesjdovjm). The project currently hosts CRM staging objects in public, Control Plane objects in naeos_control_plane, and identity/tenant objects in naeos_identity. naeos-crm-production remains the selected hosted Supabase Auth IdP. Production was not accessed or changed. This matrix does not assume the Intelligence Goose persistence tables are already deployed to naeos.db.
 
@@ -9,6 +11,9 @@
 - PostgreSQL connection pool is capped at 12 connections, with a 30-minute maximum connection lifetime and 5-minute idle timeout (`internal/postgres/pool.go`).
 - The application server does not run schema migrations. The separate `naeos-intelligence-migrate` command reads `DATABASE_URL` and optional `MIGRATIONS_DIR` (default `migrations`), then runs Goose Up.
 - The current migration package opens a SQL connection and pings the target but does not enforce a dedicated migration identity itself.
+- The IAM decision worksheet still has IAM-03 through IAM-14 open. This document therefore avoids assigning tenant or user-level authorization semantics.
+
+## 2. Live catalog audit evidence (read-only, 2026-11-16)
 - Runtime pool configuration does not set a role, schema search_path, or per-connection session context. No role-membership validation is performed at startup. The runtime and migrator commands both use DATABASE_URL; a separate MIGRATOR_DATABASE_URL is not implemented.
 - Current IAM status is recorded in ADR-0004/ADR-005 and the Phase 5 worksheet: canonical human principal (iss + sub), separate client_id, and human-owner semantics are accepted for the read-only API; ES256 and dedicated naeos_scopes policy are accepted as implementation decisions. Live issuer/JWKS evidence, hook activation, maximum token lifetime, authoritative session revocation, and IAM-14 audit attribution remain gated. This does not establish database runtime identity or grant readiness.
 
@@ -31,12 +36,14 @@
 - Prior catalog inventory showed broad direct ACLs to `anon` and `authenticated` on most CRM `public` tables. RLS and grants must be reviewed together; do not mass-revoke without application dependency and negative/positive test evidence.
 - Security advisor finding remediation reference: https://supabase.com/docs/guides/database/database-linter?lint=0008_rls_enabled_no_policy
 
+**Placement and domain conclusion:** ADR-005 names `naeos.db` as the Intelligence database and `naeos-crm-production` as the hosted Auth IdP. The fact that the CRM project lacks Intelligence schemas is therefore not itself evidence of a deployment defect; it is consistent with the ADR's currently recorded split-project placement. Any proposed unified move of Intelligence persistence/control-plane data into CRM production would conflict with ADR-005's current placement statement and must be captured in a separately approved architecture decision before implementation. `naeos.db` is not approved as unrestricted/general staging. This audit did not inspect or alter data, roles, grants, migrations, or secrets.
 **Historical placement conclusion (2026-11-16; superseded by the 2026-11-22 staging audit):** The prior audit treated `naeos.db` as an Intelligence-only project. Current read-only catalog evidence shows that `naeos.db` is shared staging for CRM, Control Plane, and Identity; it does not contain the Intelligence Goose tables. The target schema and connection boundary must be explicitly decided before implementation. No production project was inspected or changed.
 
 ## 3. Proposed identities
 
 | Workload | Proposed database identity | Allowed use | Explicitly not allowed |
 |---|---|---|---|
+| Intelligence API runtime | `naeos_intelligence_runtime` (LOGIN) | Connect to the target database; use only the Intelligence-owned schema; CRUD on application-owned tables as needed by the implemented API; execute specifically reviewed internal routines | DDL, ownership, role administration, access to CRM `public` tables, broad schema access, arbitrary SECURITY DEFINER execution |
 | Intelligence API runtime | `naeos_intelligence_runtime` (NOLOGIN group) plus `naeos_intelligence_runtime_login` (LOGIN, INHERIT) | Connect only to `naeos_intelligence` schema; use explicit runtime CRUD grants and reviewed routines | DDL, ownership, role administration, access to CRM `public`, Control Plane or Identity schemas, broad schema access, arbitrary SECURITY DEFINER execution |
 | Intelligence schema migration job | `naeos_intelligence_migrator` (LOGIN, short-lived/controlled) | Apply approved Goose migrations to Intelligence-owned objects; own or receive only the DDL privileges required for that schema | CRM application-data access, public API exposure, long-running runtime use, superuser or project-wide admin |
 | Supabase project administration | Existing trusted administrator / platform role | Bootstrap identities, backup/restore, reviewed grant changes, platform administration | Application connection use; routine deploy credential use |
@@ -144,6 +151,9 @@ The live source schema (`naeos_control_plane`) holds policy/grant/approval/ledge
 Evidence reviewed: Goose files `migrations/00001_request_persistence.sql` and `00002_governance_approval_audit.sql`; runtime persistence files `internal/postgres/store.go`, `internal/postgres/approval_store.go`, and `internal/evidence/store.go`. This section is documentation-only. No SQL writes, DDL, role/grant changes, migrations, data movement, secrets changes, or production deployment actions were performed.
 
 
+## 11. Architecture placement clarification (documentation correction, 2026-11-16)
+
+The earlier scope text in this document implied an approved migration of Intelligence persistence into CRM Supabase. That implication was not supported by ADR-005. ADR-005 explicitly states that `naeos-crm-production` is the hosted identity provider and `naeos.db` remains the Intelligence database; it also states that cross-project database access is not automatically granted by a token issued by the CRM project. This role matrix is now scoped to ADR-005's current placement, not an assumed database consolidation.
 ## 11. Architecture placement clarification (documentation correction, 2026-11-16; refined by 2026-11-22 staging evidence)
 
 The earlier scope text in this document implied an approved migration of Intelligence persistence into CRM Supabase. That implication was not supported by ADR-005. ADR-005 explicitly selects naeos-crm-production as the hosted identity provider and naeos.db as the Intelligence staging database; cross-project database access is not automatically granted by a token issued by the CRM project. The 2026-11-22 live catalog audit confirms that naeos.db is shared with CRM staging and the Control Plane/Identity schemas, rather than being an exclusive Intelligence-only project. This role matrix is now scoped to ADR-005's current placement, not an assumed database consolidation.
@@ -167,12 +177,18 @@ This clarification is a documentation-only change; no database or deployment sta
 - `CreateAttempt`, `StartAttempt`, and `FinishAttempt` are present in `internal/postgres/store.go`, but repository search found no active API/orchestrator call sites beyond the implementation and integration-test references for attempt creation. Treat attempt-table privileges as not yet justified by the current exposed request path; reassess when a worker/attempt lifecycle is wired.
 - **Resolved by PR #76 (merged 2026-11-16):** the active orchestrator now requires a durable evidence recorder, persists the classified/planned/verification/completion event batch atomically, and returns an error if persistence fails. A failed or inconclusive verification is durably recorded without an `orchestration.completed` event. The in-memory completion marker is written only after the evidence transaction commits. This closes the evidence-durability implementation finding; it does not resolve the outstanding IAM, schema-isolation, migrator-identity, backup/restore, or staging gates.
 
+### Schema placement and migration identity gap
 ### Schema placement and migration identity gap (repository state inspected 2026-11-16; live staging confirmation in 2026-11-22 addendum)
 
 - Both Goose migration files use unqualified object names. The migration command does not set a dedicated schema/search_path; under the normal default PostgreSQL connection search_path this places objects in `public`. The current code therefore does not yet implement the matrix's proposed dedicated Intelligence schema isolation.
 - The migration command and API both read `DATABASE_URL`, but are separate executables. The repository does not enforce a distinct migrator credential or a different environment-variable name; separation is currently an operational deployment requirement, not a code-enforced guarantee.
 - Consequently, the proposed dedicated-schema and dedicated-migrator model must not be treated as the current deployed state. A grant-ready migration plan needs an accepted schema name, explicit object qualification/search_path strategy, owner model, and a distinct protected migration secret before implementation.
 
+### IAM and authorization boundary
+
+ADR-005 accepts only IAM-01 and IAM-02. IAM-03 through IAM-14 remain open in the authoritative worksheet. In particular, the repository has not yet accepted the canonical mapping from Supabase `iss + sub` to a principal/client, single-tenant versus multi-tenant operating mode, trusted client-to-tenant binding, scope vocabulary, resource ownership, or audit attribution semantics. The fact that current SQL predicates use `client_id` does not by itself prove that the value is a stable, non-spoofable tenant/client identity. Do not convert the present column name into a tenant authorization policy or final table-level grant decision.
+
+## 13. CI and implementation verification status (updated 2026-11-16)
 ### IAM and authorization boundary (historical status 2026-11-16; see current status in addendum)
 
 ADR-005 accepts only IAM-01 and IAM-02. IAM-03 through IAM-14 remain open in the authoritative worksheet. In particular, the repository has not yet accepted the canonical mapping from Supabase `iss + sub` to a principal/client, single-tenant versus multi-tenant operating mode, trusted client-to-tenant binding, scope vocabulary, resource ownership, or audit attribution semantics. The fact that current SQL predicates use `client_id` does not by itself prove that the value is a stable, non-spoofable tenant/client identity. Do not convert the present column name into a tenant authorization policy or final table-level grant decision.
