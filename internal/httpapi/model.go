@@ -4,8 +4,6 @@ import (
 	"context"
 	"errors"
 	"time"
-
-	gov "github.com/NAEOS-foundation/naeos-intelligence/internal/governance"
 )
 
 type Status string
@@ -84,5 +82,4 @@ type Store interface {
 	Get(ctx context.Context, clientID, requestID string) (Request, error)
 	Cancel(ctx context.Context, clientID, requestID, correlationID string) (Request, error)
 	Ping(ctx context.Context) error
-	RecordApprovalDecision(ctx context.Context, clientID, requestID, decision, approvedBy, reason string) (gov.ApprovalDecision, error)
 }

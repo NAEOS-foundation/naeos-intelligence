@@ -36,7 +36,6 @@ func NewHandler(store Store, auth Authenticator, limiter *ratelimit.Limiter, val
 	h.mux.Handle("POST /api/v1/intelligence/requests", auth.Middleware("intelligence:write", http.HandlerFunc(h.submit)))
 	h.mux.Handle("GET /api/v1/intelligence/requests/{request_id}", auth.Middleware("intelligence:read", http.HandlerFunc(h.get)))
 	h.mux.Handle("POST /api/v1/intelligence/requests/{request_id}/cancel", auth.Middleware("intelligence:write", http.HandlerFunc(h.cancel)))
-	h.mux.Handle("POST /api/v1/intelligence/requests/{request_id}/approval", auth.Middleware("intelligence:write", http.HandlerFunc(h.approve)))
 	h.mux.Handle("POST /api/v1/intelligence/requests/{request_id}/analyze", auth.Middleware("intelligence:read", http.HandlerFunc(h.analyze)))
 
 	var wrapped http.Handler = h.mux
@@ -271,18 +270,6 @@ type AnalyzeResponse struct {
 	PolicyDecision policy.Decision `json:"policy_decision"`
 	Provenance     string          `json:"provenance"`
 	CreatedAt      time.Time       `json:"created_at"`
-}
-
-func validateApprovalDecision(in ApprovalDecisionInput) error {
-	if strings.TrimSpace(in.Decision) == "" {
-		return errors.New("decision is required")
-	}
-	switch strings.ToLower(strings.TrimSpace(in.Decision)) {
-	case "approved", "denied", "rejected":
-	default:
-		return errors.New("decision must be one of: approved, denied, rejected")
-	}
-	return nil
 }
 
 func validateInput(in RequestInput) error {

@@ -244,33 +244,12 @@ func TestApprovalEndpointMissingDecision(t *testing.T) {
 
 	body := `{}`
 	r := jsonRequest(http.MethodPost, fmt.Sprintf("/api/v1/intelligence/requests/%s/approval", req.RequestID), body)
+func TestApprovalEndpointIsNotExposed(t *testing.T) {
+	h := testHandler()
+	r := jsonRequest(http.MethodPost, "/api/v1/intelligence/requests/00000000-0000-4000-8000-000000000000/approval", `{}`)
 	r.Header.Set("Authorization", "Bearer fake")
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, r)
-	if rec.Code != http.StatusUnprocessableEntity {
-		t.Fatalf("status=%d, want 422: %s", rec.Code, rec.Body.String())
-	}
-}
-
-func TestApprovalEndpointCrossClientRejected(t *testing.T) {
-	store := NewMemoryStore()
-	authB := Authenticator{Verifier: fakeVerifier{principal: Principal{
-		ClientID: "client-b",
-		Scopes:   map[string]bool{"intelligence:write": true, "intelligence:read": true},
-	}}}
-
-	req, _, err := store.Create(context.Background(), "client-a", "", RequestInput{Purpose: "perform mutation", ExecutionMode: "governed"}, "corr-1")
-	if err != nil {
-		t.Fatalf("create error: %v", err)
-	}
-
-	// Client B tries to approve client A's request
-	hB := NewHandler(store, authB, ratelimit.NewLimiter(100, 100), MustTestValidator(), nil)
-	body := `{"decision":"approved"}`
-	r := jsonRequest(http.MethodPost, fmt.Sprintf("/api/v1/intelligence/requests/%s/approval", req.RequestID), body)
-	r.Header.Set("Authorization", "Bearer fake")
-	rec := httptest.NewRecorder()
-	hB.ServeHTTP(rec, r)
 	if rec.Code != http.StatusNotFound {
 		t.Fatalf("status=%d, want 404: %s", rec.Code, rec.Body.String())
 	}
