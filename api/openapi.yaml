@@ -92,6 +92,9 @@ paths:
         "429":
           $ref: "#/components/responses/Problem"
           description: RATE_LIMITED — too many requests; please slow down
+        "500":
+          $ref: "#/components/responses/Problem"
+          description: INTERNAL_ERROR — request could not be accepted
         "503":
           $ref: "#/components/responses/Problem"
           description: SERVICE_UNAVAILABLE — authentication verifier is not configured; protected requests fail closed
@@ -121,6 +124,9 @@ paths:
         "429":
           $ref: "#/components/responses/Problem"
           description: RATE_LIMITED — too many requests; please slow down
+        "500":
+          $ref: "#/components/responses/Problem"
+          description: INTERNAL_ERROR — request could not be retrieved
         "503":
           $ref: "#/components/responses/Problem"
           description: SERVICE_UNAVAILABLE — authentication verifier is not configured; protected requests fail closed
@@ -193,6 +199,9 @@ paths:
         "429":
           $ref: "#/components/responses/Problem"
           description: RATE_LIMITED — too many requests; please slow down
+        "500":
+          $ref: "#/components/responses/Problem"
+          description: INTERNAL_ERROR — cancellation could not be processed
         "503":
           $ref: "#/components/responses/Problem"
           description: SERVICE_UNAVAILABLE — authentication verifier is not configured; protected requests fail closed
@@ -216,6 +225,9 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/AnalyzeResponse" }
+        "400":
+          $ref: "#/components/responses/Problem"
+          description: INVALID_REQUEST — malformed JSON or multiple JSON values
         "401":
           $ref: "#/components/responses/Problem"
           description: UNAUTHENTICATED — missing or invalid credentials
@@ -228,9 +240,18 @@ paths:
         "409":
           $ref: "#/components/responses/Problem"
           description: EXECUTION_NOT_AUTHORIZED — governed requests cannot run through the analysis endpoint
+        "413":
+          $ref: "#/components/responses/Problem"
+          description: PAYLOAD_TOO_LARGE — request body exceeds the configured limit
+        "422":
+          $ref: "#/components/responses/Problem"
+          description: UNPROCESSABLE_REQUEST — request violates the analysis input schema
         "429":
           $ref: "#/components/responses/Problem"
           description: RATE_LIMITED — too many requests; please slow down
+        "500":
+          $ref: "#/components/responses/Problem"
+          description: INTERNAL_ERROR — analysis could not be completed or request could not be retrieved
         "503":
           $ref: "#/components/responses/Problem"
           description: SERVICE_UNAVAILABLE — intelligence pipeline is not configured or store is unreachable
@@ -346,6 +367,7 @@ components:
         reason: { type: string, maxLength: 1000 }
         approval_required: { type: boolean }
         created_at: { type: string, format: date-time }
+
     AnalyzeInput:
       type: object
       additionalProperties: false

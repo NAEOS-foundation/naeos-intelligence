@@ -107,7 +107,7 @@ func TestOpenAPIOperationContracts(t *testing.T) {
 		"approval_required: { type: boolean }",
 		"created_at: { type: string, format: date-time }",
 	)
-}
+
 
 func TestOpenAPIProblemEnvelopeAndInputBounds(t *testing.T) {
 	spec := readOpenAPISpec(t)

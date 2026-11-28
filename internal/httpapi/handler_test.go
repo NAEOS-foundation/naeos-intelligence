@@ -10,6 +10,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/NAEOS-foundation/naeos-intelligence/internal/evidence"
 	"github.com/NAEOS-foundation/naeos-intelligence/internal/github"
 	gov "github.com/NAEOS-foundation/naeos-intelligence/internal/governance"
 	"github.com/NAEOS-foundation/naeos-intelligence/internal/intelligence/classifier"
@@ -21,6 +22,12 @@ import (
 	"github.com/NAEOS-foundation/naeos-intelligence/internal/ratelimit"
 	"github.com/NAEOS-foundation/naeos-intelligence/internal/runtime"
 )
+
+type testEvidenceRecorder struct{}
+
+func (*testEvidenceRecorder) RecordEvents(context.Context, string, string, []evidence.Event) error {
+	return nil
+}
 
 type fakeVerifier struct {
 	principal Principal
@@ -290,6 +297,12 @@ func TestApprovalEndpointCrossClientRejected(t *testing.T) {
 	r.Header.Set("Authorization", "Bearer fake")
 	rec := httptest.NewRecorder()
 	hB.ServeHTTP(rec, r)
+func TestApprovalEndpointIsNotExposed(t *testing.T) {
+	h := testHandler()
+	r := jsonRequest(http.MethodPost, "/api/v1/intelligence/requests/00000000-0000-4000-8000-000000000000/approval", `{}`)
+	r.Header.Set("Authorization", "Bearer fake")
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, r)
 	if rec.Code != http.StatusNotFound {
 		t.Fatalf("status=%d, want 404: %s", rec.Code, rec.Body.String())
 	}
@@ -626,6 +639,7 @@ func TestAnalyzeEndpoint_RunPipeline(t *testing.T) {
 	_ = reg.Register(&mockProvider{id: "test-provider"})
 	rp := runtime.NewProcessor(reg, nil)
 	orch := orchestrator.NewOrchestrator(cl, cb, pl, rp)
+	orch.EvidenceStore = &testEvidenceRecorder{}
 
 	auth := Authenticator{Verifier: fakeVerifier{principal: Principal{ClientID: "client-a", Scopes: map[string]bool{"intelligence:write": true, "intelligence:read": true}}}}
 	h := NewHandler(NewMemoryStore(), auth, ratelimit.NewLimiter(100, 100), MustTestValidator(), orch)
@@ -718,6 +732,7 @@ func TestAnalyzeEndpoint_WithGitHubResolver(t *testing.T) {
 	_ = reg.Register(&mockProvider{id: "test-provider"})
 	rp := runtime.NewProcessor(reg, nil)
 	orch := orchestrator.NewOrchestrator(cl, cb, pl, rp)
+	orch.EvidenceStore = &testEvidenceRecorder{}
 
 	auth := Authenticator{Verifier: fakeVerifier{principal: Principal{ClientID: "client-a", Scopes: map[string]bool{"intelligence:write": true, "intelligence:read": true}}}}
 	h := NewHandler(NewMemoryStore(), auth, ratelimit.NewLimiter(100, 100), MustTestValidator(), orch)
@@ -790,6 +805,7 @@ func TestAnalyzeEndpoint_WithNAEOSCoreResolver(t *testing.T) {
 	_ = reg.Register(&mockProvider{id: "test-provider"})
 	rp := runtime.NewProcessor(reg, nil)
 	orch := orchestrator.NewOrchestrator(cl, cb, pl, rp)
+	orch.EvidenceStore = &testEvidenceRecorder{}
 
 	auth := Authenticator{Verifier: fakeVerifier{principal: Principal{ClientID: "client-a", Scopes: map[string]bool{"intelligence:write": true, "intelligence:read": true}}}}
 	h := NewHandler(NewMemoryStore(), auth, ratelimit.NewLimiter(100, 100), MustTestValidator(), orch)
