@@ -14,7 +14,7 @@ The event `orchestration.intent_consistency_checked` records that limited scope.
 
 The event `orchestration.completed` means only that the read-only orchestration pipeline completed its own processing and durable evidence write. It must not be interpreted as completion of a proposed task or external execution.
 
-The generic verification engine compares normalized outcome strings. A matching pair alone does not prove the source, authenticity, independence, or integrity of the observation.
+The read-only orchestrator now uses a request-correlated intent-comparison record with outcomes `matched`, `mismatched`, or `inconclusive`; that record has no execution identifier and does not use a generic `verified` result. The separate generic verification API remains an outcome comparator whose callers must establish observation provenance and independence. A matching pair alone does not prove source authenticity, independence, or integrity.
 
 ## 3. Required execution receipt
 
