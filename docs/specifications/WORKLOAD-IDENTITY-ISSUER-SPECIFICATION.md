@@ -1,8 +1,8 @@
 # NAEOS Workload Identity Issuer Specification
 
 **Document ID:** NAEOS-SEC-WID-001  
-**Version:** 0.1.0  
-**Status:** Draft Proposed — architecture and implementation contract; not yet ratified  
+**Version:** 0.2.0  
+**Status:** Ratified architectural baseline — technical parameters TBD; implementation not authorized  
 **Date:** 2026-12-13  
 **Scope:** First-party machine/workload identity for internal NAEOS service-to-service authentication.
 
@@ -31,13 +31,13 @@ A credential from one trust domain MUST NOT authenticate to an endpoint configur
 - A revocation lookup is required; authoritative source, consistency, cache, propagation, and recovery details remain open.
 - Early-access partner boundaries are isolated per deployment. Shared claims-based multi-tenancy is not part of this workload-identity specification.
 
-### 2.2 Target direction, not yet ratified as an implementation decision
+### 2.2 Ratified architectural direction
 
-NAEOS is intended to own internal workload-token issuance and signing-key lifecycle. Supabase Auth remains the external human IdP during the transition; it is not the permanent issuer of internal workload credentials.
+The maintainer has ratified the conservative WID-D01 through WID-D13 recommendations as architectural constraints. NAEOS is the target owner of internal workload-token issuance and signing-key lifecycle. Supabase Auth remains the external human IdP during the transition; it is not the issuer of internal workload credentials.
 
-This direction still requires explicit ratification of the workload profile, signing algorithm, key custody mechanism, revocation design, issuance bootstrap, and operational ownership before implementation is accepted.
+This ratification accepts trust-domain separation, dedicated workload verification, one exact service audience per token, server-controlled least-privilege capabilities, fail-closed revocation, no delegation in the initial MVP, and independent issuer/key/audience/registry boundaries per environment. It does not select unverified technical parameters or authorize implementation.
 
-### 2.3 Decisions that remain open
+### 2.3 Technical parameters that remain TBD
 
 | Decision | Required resolution |
 |---|---|
@@ -66,13 +66,13 @@ This direction still requires explicit ratification of the workload profile, sig
 
 ## 4. Proposed workload access-token profile
 
-Use a signed JWT access token with a strict NAEOS-specific profile. The final claim names and standards alignment require review before implementation.
+Use a signed JWT access token with a strict NAEOS-specific profile. The final claim names and standards alignment require review before implementation. Numeric token lifetime and clock-skew limits remain TBD; the human 900-second rule is not inherited.
 
 | Claim / field | Requirement |
 |---|---|
 | `iss` | Exact configured NAEOS workload issuer URI |
 | `sub` | Stable workload identifier from the server-side registry; unique within issuer |
-| `aud` | Exact receiving service audience; reject missing, wildcard, or unexpected audiences |
+| `aud` | One exact receiving-service audience per token; reject missing, wildcard, multiple, or unexpected audiences |
 | `iat` | Required issuance timestamp |
 | `nbf` | Required or explicitly profile-defined not-before timestamp |
 | `exp` | Required expiry; enforce maximum `exp - iat` and clock-skew policy |
@@ -121,7 +121,7 @@ A workload request may request a subset for token attenuation only if the issuer
 
 ## 6. Issuance protocol
 
-The issuer MUST authenticate the calling workload before issuing an access token. The bootstrap method is an unresolved decision and must be selected from an explicit threat model. Candidate methods for evaluation include mutually authenticated TLS, cloud workload identity federation, or a short-lived one-time enrollment credential. Static shared secrets are not the default and require documented compensating controls if considered.
+The issuer MUST authenticate the calling workload before issuing an access token. The ratified preference is platform-native workload identity federation or mutually authenticated TLS; a short-lived one-time enrollment credential is a controlled fallback only. The exact bootstrap mechanism remains TBD until the threat model and platform evidence establish the trust chain. Static shared secrets are not the default and require documented compensating controls if considered.
 
 The protocol must:
 1. authenticate the caller using the approved bootstrap trust domain;
@@ -139,7 +139,7 @@ Token renewal is a new issuance decision. A previous token does not automaticall
 
 ## 7. Signing-key lifecycle and JWKS
 
-The signing algorithm and key custody technology are unresolved and must be ratified before key creation.
+The signing algorithm and key custody technology remain TBD pending compatibility and provider evidence. The ratified constraint is one pinned asymmetric algorithm and a preference for non-exportable KMS/HSM custody where available and operationally supportable; no key creation is authorized by this specification.
 
 The selected design MUST provide:
 - private-key generation within an approved custody boundary;
@@ -304,4 +304,4 @@ The specification is ready for implementation planning only when maintainers hav
 - [ ] durable audit fields, integrity, access, and retention;
 - [ ] requirement IDs, test IDs, CI evidence, and independent security review.
 
-Until then, workload identity remains **specified/proposed**, not implemented or accepted.
+The conservative architectural baseline is **ratified**, but workload identity remains **not implemented**. Technical parameters remain TBD, evidence gates remain open, and no implementation or deployment is authorized.
