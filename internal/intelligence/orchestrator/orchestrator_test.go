@@ -380,7 +380,7 @@ func TestOrchestrator_Run_RecordsCompletionLast(t *testing.T) {
 	}
 }
 
-func TestOrchestrator_Run_PersistsVerificationCorrelationID(t *testing.T) {
+func TestOrchestrator_Run_PersistsIntentConsistencyCorrelationID(t *testing.T) {
 	recorder := &fakeEvidenceRecorder{}
 	o := NewOrchestratorWithEvidence(
 		&fakeClassifier{intent: classifier.IntentRepositoryAnalysis},
@@ -395,8 +395,13 @@ func TestOrchestrator_Run_PersistsVerificationCorrelationID(t *testing.T) {
 	}
 	for _, event := range recorder.records {
 		if event.EventType == "orchestration.intent_consistency_checked" {
-			if !strings.Contains(event.Message, "scope=intent_consistency") || !strings.Contains(event.Message, "execution_verified=false") {
+			if !strings.Contains(event.Message, "scope=intent_consistency") ||
+				!strings.Contains(event.Message, "consistency=matched") ||
+				!strings.Contains(event.Message, "execution_verified=false") {
 				t.Fatalf("intent-consistency evidence overstates its scope: %q", event.Message)
+			}
+			if strings.Contains(event.Message, "result=verified") || strings.Contains(event.Message, "execution_id") {
+				t.Fatalf("intent-consistency evidence contains execution-verification semantics: %q", event.Message)
 			}
 			if !evidenceIDLooksLikeUUID(event.CorrelationID) {
 				t.Fatalf("intent-consistency correlation ID = %q, want UUID", event.CorrelationID)
@@ -436,7 +441,7 @@ func TestOrchestrator_Run_FailsClosedWhenVerificationFails(t *testing.T) {
 	}
 	var sawFailedVerification, sawCompletion bool
 	for _, event := range recorder.records {
-		if event.EventType == "orchestration.intent_consistency_checked" && strings.Contains(event.Message, "result=failed") {
+		if event.EventType == "orchestration.intent_consistency_checked" && strings.Contains(event.Message, "consistency=mismatched") {
 			sawFailedVerification = true
 			if event.CorrelationID == "" {
 				t.Error("failed intent-consistency check evidence has no correlation ID")
