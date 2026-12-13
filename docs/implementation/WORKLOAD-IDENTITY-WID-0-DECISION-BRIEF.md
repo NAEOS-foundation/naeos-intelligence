@@ -1,16 +1,18 @@
 # WID-0 — Workload Identity Issuer Decision Brief
 
 **Document ID:** NAEOS-SEC-WID-DEC-001  
-**Version:** 0.1.0  
-**Status:** Proposed for maintainer decision — not ratified  
+**Version:** 0.2.0  
+**Status:** Maintainer-ratified architectural baseline — technical parameters remain TBD  
 **Date:** 2026-12-13  
 **Related:** `docs/specifications/WORKLOAD-IDENTITY-ISSUER-SPECIFICATION.md`, Phase 5 IAM Decision Worksheet, accepted Security Requirements
 
-## 1. Decision requested
+## 1. Ratification and decision boundary
 
-This brief decomposes WID-0 into decisions that must be explicit before implementation. It provides evaluation criteria and conservative recommendations; it does not silently ratify any option.
+This brief decomposes WID-0 into decisions that must be explicit before implementation. The maintainer has explicitly approved the conservative recommendations for WID-D01 through WID-D13 as the architectural baseline. This ratification accepts the stated security invariants and conditional preferences; it does not fabricate values or waive the evidence gates below.
 
-**Current decision:** WID-0 is open. Workload identity implementation, signing-key creation, token issuance, persistent registry/revocation schema, staging, and production changes remain unauthorized.
+**Ratification:** WID-D01 through WID-D13 are ratified at the architectural-constraint level. Exact issuer URI, signing algorithm/key type, KMS/HSM provider, bootstrap mechanism, numeric workload-token lifetime, registry source, revocation consistency/cache parameters, and audit implementation remain **TBD** until supported by repository, provider, threat-model, and operational evidence.
+
+**Current authorization:** WID-0 remains open for evidence closure. Workload identity implementation, signing-key creation, token issuance, persistent registry/revocation schema, staging, and production changes remain unauthorized.
 
 ## 2. Repository-grounded baseline
 
@@ -30,8 +32,8 @@ Security Requirements SEC-AUTH-003 requires service-to-service authentication. S
 
 | ID | Decision | Options / evaluation | Conservative recommendation | State |
 |---|---|---|---|---|
-| WID-D01 | Trust-domain separation | Separate issuer, verifier, audience, and principal type vs shared verifier | Separate issuer and dedicated workload verifier; never cross-accept human tokens | Proposed |
-| WID-D02 | Issuer identifier | Stable HTTPS URI per environment; avoid project URL reuse or environment ambiguity | Reserve a NAEOS-controlled URI namespace, one issuer per environment; exact URI only after domain/control verification | Open |
+| WID-D01 | Trust-domain separation | Separate issuer, verifier, audience, and principal type vs shared verifier | Separate issuer and dedicated workload verifier; never cross-accept human tokens | Ratified — architectural constraint; implementation evidence pending |
+| WID-D02 | Issuer identifier | Stable HTTPS URI per environment; avoid project URL reuse or environment ambiguity | Reserve a NAEOS-controlled URI namespace, one issuer per environment; exact URI only after domain/control verification | Ratified — constraint accepted; exact parameter TBD |
 | WID-D03 | Signing algorithm | EdDSA/Ed25519, ES256, or RS256; evaluate runtime/library support, KMS support, key custody, interoperability, auditability | Select one asymmetric algorithm only after deployment/KMS compatibility proof; no algorithm agility at runtime | Open |
 | WID-D04 | Key custody | Managed KMS/HSM, cloud workload signing service, or tightly isolated secret boundary | Prefer non-exportable KMS/HSM signing key where available and operationally supportable; no key material in repo, CI variables, or application filesystem | Open |
 | WID-D05 | Bootstrap authentication | mTLS, workload identity federation, or one-time enrollment | Prefer platform-native workload identity federation or mTLS with bounded certificate lifecycle; one-time enrollment only as controlled fallback | Open |
@@ -44,7 +46,7 @@ Security Requirements SEC-AUTH-003 requires service-to-service authentication. S
 | WID-D12 | Delegation | Prohibit initially vs explicit token-exchange/on-behalf-of contract | Prohibit human/workload delegation in initial workload issuer MVP | Proposed |
 | WID-D13 | Environment separation | Separate issuer and keys per environment vs shared issuer/key with environment claims | Separate issuer, signing key set, audiences, and registry per environment | Proposed |
 
-“Proposed” means recommended for explicit acceptance, not accepted by this document.
+“Ratified” means the maintainer accepted the conservative architectural constraint. It does not mean the implementation parameter is selected, technically validated, or authorized for deployment.
 
 ## 4. Decision details and acceptance evidence
 
@@ -128,7 +130,7 @@ Initial release should not support delegated identity. Development/test, staging
 ## 6. WID-0 exit criteria
 
 WID-0 may close only when all of the following exist:
-1. explicit maintainer decision for every WID-D01 through WID-D13 item;
+1. explicit maintainer decision for every WID-D01 through WID-D13 item (architectural baseline ratified; evidence and TBD parameter resolution still outstanding);
 2. independent security review or documented sole-maintainer compensating review with unresolved risks;
 3. issuer and environment namespace evidence;
 4. algorithm/key custody compatibility evidence (no keys created);
@@ -156,7 +158,7 @@ This brief authorizes documentation and design review only. It does NOT authoriz
 
 | Reviewer | Outcome | Date | Evidence |
 |---|---|---|---|
-| Maintainer | Pending | Pending | This decision brief |
+| Maintainer | Approved conservative WID-D01–WID-D13 architectural baseline; all unsupported technical values remain TBD | 2026-12-13 | Explicit approval recorded in project coordination; ratification comment on PR #91 |
 | Independent security reviewer | Pending | Pending | Required before implementation acceptance |
 
-**Current status: WID-0 OPEN — design decisions and evidence pending.**
+**Current status: WID-0 OPEN — architectural baseline ratified; technical evidence and TBD resolution pending.**
