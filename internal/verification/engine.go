@@ -95,13 +95,13 @@ func (e *Engine) Compare(ctx context.Context, correlationID, expectedOutcome, ob
 	}
 
 	return ComparisonRecord{
-		ComparisonID: newComparisonID(correlationID, expectedOutcome, observedOutcome),
-		CorrelationID: correlationID,
-		Method: "declared_value_comparison",
+		ComparisonID:    newComparisonID(correlationID, expectedOutcome, observedOutcome),
+		CorrelationID:   correlationID,
+		Method:          "declared_value_comparison",
 		ExpectedOutcome: expectedOutcome,
 		ObservedOutcome: observedOutcome,
-		Consistency: consistency,
-		ComparedAt: time.Now().UTC(),
+		Consistency:     consistency,
+		ComparedAt:      time.Now().UTC(),
 	}, nil
 }
 
