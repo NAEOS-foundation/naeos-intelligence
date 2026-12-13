@@ -106,3 +106,28 @@ func TestVerifyIDsAreStablePerExecutionAndOutcome(t *testing.T) {
 		t.Error("different outcomes for one execution produced the same verification ID")
 	}
 }
+
+func TestVerify_WhitespaceOnlyOutcomesAreInconclusive(t *testing.T) {
+	e := New()
+	rec, err := e.Verify(context.Background(), "exec-1", " expected ", "   ")
+	if err != nil {
+		t.Fatalf("Verify() error = %v", err)
+	}
+	if rec.Result != ResultInconclusive {
+		t.Fatalf("result = %q, want %q", rec.Result, ResultInconclusive)
+	}
+	if rec.ExpectedOutcome != "expected" || rec.ObservedOutcome != "" {
+		t.Fatalf("outcomes were not normalized: expected=%q observed=%q", rec.ExpectedOutcome, rec.ObservedOutcome)
+	}
+}
+
+func TestVerify_EmptyExpectedOutcomeIsInconclusive(t *testing.T) {
+	e := New()
+	rec, err := e.Verify(context.Background(), "exec-1", "   ", "completed")
+	if err != nil {
+		t.Fatalf("Verify() error = %v", err)
+	}
+	if rec.Result != ResultInconclusive {
+		t.Fatalf("result = %q, want %q", rec.Result, ResultInconclusive)
+	}
+}

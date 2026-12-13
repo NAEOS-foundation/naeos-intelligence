@@ -1,5 +1,5 @@
-// Package verification implements the verification engine that evaluates
-// execution outcomes against expected results.
+// Package verification compares declared outcomes. A matching comparison does
+// not establish independent evidence or prove that an execution occurred.
 package verification
 
 import (
@@ -34,7 +34,8 @@ type VerificationRecord struct {
 	VerifiedAt      time.Time `json:"verified_at"`
 }
 
-// Engine verifies execution outcomes against expected results.
+// Engine compares expected and observed outcome strings. Callers must establish
+// the provenance and independence of observations before treating them as evidence.
 type Engine struct{}
 
 // New creates a verification engine.
@@ -61,12 +62,15 @@ func (e *Engine) Verify(ctx context.Context, executionID, expectedOutcome, obser
 		return VerificationRecord{}, errors.New("execution ID is required")
 	}
 
+	executionID = strings.TrimSpace(executionID)
+	expectedOutcome = strings.TrimSpace(expectedOutcome)
+	observedOutcome = strings.TrimSpace(observedOutcome)
 	id := newUUID(executionID, expectedOutcome, observedOutcome)
 
 	now := time.Now().UTC()
 	var result Result
 	switch {
-	case observedOutcome == "":
+	case expectedOutcome == "" || observedOutcome == "":
 		result = ResultInconclusive
 	case expectedOutcome == observedOutcome:
 		result = ResultVerified
