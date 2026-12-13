@@ -131,3 +131,54 @@ func TestVerify_EmptyExpectedOutcomeIsInconclusive(t *testing.T) {
 		t.Fatalf("result = %q, want %q", rec.Result, ResultInconclusive)
 	}
 }
+
+func TestCompare_MatchingValuesAreOnlyConsistency(t *testing.T) {
+	e := New()
+	rec, err := e.Compare(context.Background(), "req-1", "repository_analysis", "repository_analysis")
+	if err != nil {
+		t.Fatalf("Compare() error = %v", err)
+	}
+	if rec.Consistency != ConsistencyMatched {
+		t.Fatalf("consistency = %q, want %q", rec.Consistency, ConsistencyMatched)
+	}
+	if rec.CorrelationID != "req-1" || rec.ComparisonID == "" {
+		t.Fatalf("comparison identifiers = %+v", rec)
+	}
+	if rec.Method != "declared_value_comparison" || rec.ComparedAt.IsZero() {
+		t.Fatalf("comparison metadata = %+v", rec)
+	}
+}
+
+func TestCompare_MismatchIsNotVerified(t *testing.T) {
+	rec, err := New().Compare(context.Background(), "req-1", "repository_analysis", "unknown")
+	if err != nil {
+		t.Fatalf("Compare() error = %v", err)
+	}
+	if rec.Consistency != ConsistencyMismatched {
+		t.Fatalf("consistency = %q, want %q", rec.Consistency, ConsistencyMismatched)
+	}
+}
+
+func TestCompare_EmptyValuesAreInconclusive(t *testing.T) {
+	rec, err := New().Compare(context.Background(), "req-1", "   ", "repository_analysis")
+	if err != nil {
+		t.Fatalf("Compare() error = %v", err)
+	}
+	if rec.Consistency != ConsistencyInconclusive || rec.ExpectedOutcome != "" {
+		t.Fatalf("comparison = %+v, want inconclusive normalized values", rec)
+	}
+}
+
+func TestCompare_RequiresCorrelationID(t *testing.T) {
+	if _, err := New().Compare(context.Background(), "  ", "a", "a"); err == nil {
+		t.Fatal("Compare() error = nil, want missing correlation ID error")
+	}
+}
+
+func TestCompare_ContextCancelled(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	if _, err := New().Compare(ctx, "req-1", "a", "a"); err == nil {
+		t.Fatal("Compare() error = nil, want context cancelled error")
+	}
+}
