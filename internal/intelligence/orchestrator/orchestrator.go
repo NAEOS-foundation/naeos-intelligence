@@ -158,25 +158,25 @@ func (o *Orchestrator) Run(ctx context.Context, clientID, requestID, purpose, ex
 
 		var verificationErr error
 		if o.VerificationEngine != nil {
-			vr, verifyErr := o.VerificationEngine.Verify(ctx, requestID, string(classResult.Intent), string(plan.Intent))
-			if verifyErr != nil {
-				verificationErr = fmt.Errorf("check orchestration intent consistency: %w", verifyErr)
+			comparison, compareErr := o.VerificationEngine.Compare(ctx, requestID, string(classResult.Intent), string(plan.Intent))
+			if compareErr != nil {
+				verificationErr = fmt.Errorf("compare orchestration intent consistency: %w", compareErr)
 				events = append(events, evidence.Event{
 					EventType: "orchestration.intent_consistency_check_error",
 					ActorType: "system",
 					ActorID:   "verification",
-					Message:   fmt.Sprintf("error=%s", verifyErr),
+					Message:   fmt.Sprintf("error=%s", compareErr),
 				})
 			} else {
 				events = append(events, evidence.Event{
 					EventType:     "orchestration.intent_consistency_checked",
 					ActorType:     "system",
 					ActorID:       "verification",
-					Message:       fmt.Sprintf("scope=intent_consistency result=%s expected=%s observed=%s execution_verified=false", vr.Result, vr.ExpectedOutcome, vr.ObservedOutcome),
-					CorrelationID: vr.VerificationID,
+					Message:       fmt.Sprintf("scope=intent_consistency consistency=%s expected=%s observed=%s execution_verified=false", comparison.Consistency, comparison.ExpectedOutcome, comparison.ObservedOutcome),
+					CorrelationID: comparison.ComparisonID,
 				})
-				if vr.Result != verification.ResultVerified {
-					verificationErr = fmt.Errorf("intent consistency %s: expected %q, observed %q", vr.Result, vr.ExpectedOutcome, vr.ObservedOutcome)
+				if comparison.Consistency != verification.ConsistencyMatched {
+					verificationErr = fmt.Errorf("intent consistency %s: expected %q, observed %q", comparison.Consistency, comparison.ExpectedOutcome, comparison.ObservedOutcome)
 				}
 			}
 		}
