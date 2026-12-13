@@ -7,13 +7,11 @@
 
 ## Context
 
-The current repository contains a single RS256 JWKS verifier and an identity model that maps the JWT `client_id` claim to `Principal.ClientID`, falling back to `sub`. This conflates OAuth client identity with the authenticated actor and does not provide a typed human-versus-workload principal boundary.
+The current `main` branch contains an RS256 JWKS verifier and an identity model that maps JWT `client_id` to `Principal.ClientID`, falling back to `sub`. This conflates OAuth client identity with the authenticated actor and does not provide a typed human-versus-workload principal boundary.
 
-Two open implementation proposals disagree about the Supabase human-session signing profile:
-- PR #80 records RS256 and implements issuer-qualified human ownership.
-- PR #81 records ES256, stricter claim validation, and a dedicated `naeos_scopes` capability claim.
+ADR-005 currently records RS256 as the accepted Supabase human-session verifier profile. PR #80 preserves RS256 while implementing issuer-qualified human ownership. PR #81 changes the accepted profile to ES256, adds stricter claim validation, and proposes a dedicated `naeos_scopes` capability claim. Therefore PR #81 is not merely a verifier implementation update: it changes an accepted security decision and requires explicit maintainer ratification plus issuer/JWKS compatibility evidence. Until that decision is changed, ADR-005's RS256 policy remains authoritative.
 
-Neither PR establishes a first-party NAEOS workload-token issuer. A passing CI run cannot resolve a trust-policy decision or prove which signing algorithm is active for the selected Supabase project.
+Neither PR establishes a first-party NAEOS workload-token issuer. A passing CI run cannot authorize a change to the accepted token profile or prove the live issuer configuration.
 
 ## Proposed decisions
 
@@ -23,8 +21,8 @@ Neither PR establishes a first-party NAEOS workload-token issuer. A passing CI r
 - A human principal is identified by the exact verified tuple `(iss, sub)`. The issuer namespace is mandatory; identical subjects from different issuers are different principals.
 - OAuth `client_id` is a separate client/application attribute. It MUST NOT be used as a fallback for `sub`, as a human owner key, or as proof of a workload identity.
 - The verifier MUST validate a single explicitly configured algorithm profile, issuer, audience, key use/type, `kid`, signature, required claims, time bounds, and token lifetime. No algorithm negotiation or silent multi-algorithm fallback is permitted.
-- The selected Supabase algorithm is deliberately unresolved by this ADR. Before implementation activation, capture non-secret live metadata from the selected issuer: JWT header (`alg`, `kid`), issuer, audience, required claim presence, and matching public JWKS key type/algorithm. Never attach or log a raw access token.
-- RS256 and ES256 proposals must be reconciled against that evidence and the issuer's supported key lifecycle. Do not merge either verifier change solely on the basis of its branch-local CI result.
+- The current accepted human-token algorithm remains RS256 under ADR-005. Before production activation, capture non-secret live metadata from the selected issuer: JWT header (`alg`, `kid`), issuer, audience, required claim presence, and matching public JWKS key type/algorithm. Never attach or log a raw access token.
+- Any proposed switch to ES256 (as in PR #81) requires an explicit amendment to ADR-005, compatibility evidence from the selected issuer, key-lifecycle review, and maintainer ratification. Do not merge a verifier algorithm change solely on the basis of branch-local CI.
 - NAEOS authorization capabilities must come from a server-controlled trusted mapping or a dedicated claim emitted by an administrator-controlled hook. Generic `scope`, `scopes`, generic authenticated roles, and user-editable metadata are not authorization grants.
 
 ### 2. Workload identity — NAEOS-owned issuer as the target
@@ -60,7 +58,7 @@ Do not overload a database field named `client_id` with a principal identifier w
 ## Required implementation sequence
 
 1. Ratify this trust-domain split and reconcile ADR-005, ADR-0004, the Phase 5 IAM worksheet/brief, and traceability statuses.
-2. Obtain safe, non-secret Supabase token-header/JWKS evidence and decide exactly one human-token algorithm profile.
+2. Obtain safe, non-secret Supabase token-header/JWKS evidence to confirm compatibility with the currently accepted RS256 profile; if evidence requires ES256, obtain an explicit maintainer decision amending ADR-005 before changing code.
 3. Resolve PR #80/#81 overlap and merge conflicts only after a unified diff review; retain the `iss + sub` human principal and separate `client_id` semantics.
 4. Specify the NAEOS workload issuer, key custody, token profile, capability source, revocation, rotation, and operational recovery before implementation.
 5. Implement separate typed verifiers/principal constructors and negative tests proving cross-domain token rejection.
