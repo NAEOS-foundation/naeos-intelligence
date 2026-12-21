@@ -50,6 +50,29 @@ def kind(value: Any) -> str:
     return type(value).__name__
 
 
+def schema_outline(node: Any) -> Any:
+    if not isinstance(node, dict):
+        return {}
+    result: dict[str, Any] = {}
+    for key in ("type", "description", "enum", "const", "format"):
+        if key in node:
+            result[key] = node[key]
+    if isinstance(node.get("required"), list):
+        result["required"] = node["required"]
+    properties = node.get("properties")
+    if isinstance(properties, dict):
+        result["properties"] = {
+            name: schema_outline(child) for name, child in sorted(properties.items())
+        }
+    items = node.get("items")
+    if isinstance(items, dict):
+        result["items"] = schema_outline(items)
+    for keyword in ("oneOf", "anyOf", "allOf"):
+        if isinstance(node.get(keyword), list):
+            result[keyword] = [schema_outline(child) for child in node[keyword]]
+    return result
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--root", required=True, type=pathlib.Path)
