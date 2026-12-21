@@ -99,3 +99,7 @@ This inventory did not independently implement full JSON Schema validation. The 
 ## 7. Next executable audit
 
 The next implementation step is a record-level semantic evaluator that maps the actual schema paths for claim expectations, evidence witnesses, execution, environment, dependency, authorization, observation, and change events. It must produce per-record findings without silently changing labels. Any classification disagreement must be written to a separate adjudication output, not patched into the source JSONL.
+
+## 8. Inventory tooling note
+
+The workflow also generates a machine-readable inventory artifact. The first schema-outline enhancement attempt exposed a Python syntax error in the inventory script; the error was corrected in commit `8224c989aefc5b5b5ff84188bb8f0aa226f36512`. The corrected script has not yet completed a new NEVD workflow run. Therefore the structural figures above remain grounded in the earlier successful inventory run, and the expanded nested-schema output is pending CI confirmation.
