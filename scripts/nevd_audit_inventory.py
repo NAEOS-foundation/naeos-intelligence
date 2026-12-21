@@ -261,6 +261,8 @@ def main() -> int:
         "evidence_debt_counts": report["evidence_debt_counts"],
         "reason_code_counts": report["reason_code_counts"],
         "structural_checks": report["structural_checks"],
+        "field_path_count": len(report["field_paths"]),
+        "field_paths": report["field_paths"],
         "schema_files": schema_summaries,
         "underspecified_schema_object_count": report["underspecified_schema_object_count"],
         "underspecified_schema_objects": report["underspecified_schema_objects"],
