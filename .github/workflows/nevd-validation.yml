@@ -133,10 +133,10 @@ jobs:
           EXTRACT_DIR: ${{ steps.extract.outputs.extract_dir }}
         run: |
           set -euo pipefail
-          python3 scripts/nevd_semantic_profile.py \\
-            --root "$EXTRACT_DIR" \\
-            --output "${RUNNER_TEMP}/nevd-semantic-profile.json" \\
-            --queue "${RUNNER_TEMP}/nevd-semantic-review-queue.jsonl" \\
+          python3 scripts/nevd_semantic_profile.py \
+            --root "$EXTRACT_DIR" \
+            --output "${RUNNER_TEMP}/nevd-semantic-profile.json" \
+            --queue "${RUNNER_TEMP}/nevd-semantic-review-queue.jsonl" \
             2>&1 | tee -a "${RUNNER_TEMP}/nevd-validation.log"
 
       - name: Publish validation log and inventory
