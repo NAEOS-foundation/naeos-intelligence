@@ -103,3 +103,5 @@ The next implementation step is a record-level semantic evaluator that maps the 
 ## 8. Inventory tooling note
 
 The workflow also generates a machine-readable inventory artifact. The first schema-outline enhancement attempt exposed a Python syntax error in the inventory script; the error was corrected in commit `8224c989aefc5b5b5ff84188bb8f0aa226f36512`. The corrected script has not yet completed a new NEVD workflow run. Therefore the structural figures above remain grounded in the earlier successful inventory run, and the expanded nested-schema output is pending CI confirmation.
+
+The schema-outline helper was added in commit `ecb691ff7a3f799767818299c103815a7de28124` after the previous run showed a missing helper definition. The corrected implementation still requires a successful workflow run before its output is accepted.
