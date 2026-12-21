@@ -68,20 +68,25 @@ jobs:
               raise SystemExit(
                   f"Expected exactly one validate_nevd.py, found {len(validators)}"
               )
+          validator = validators[0]
           print(f"Extracted archive: {archive}")
-          print(f"Validator: {validators[0]}")
+          print(f"Validator: {validator}")
+          print(f"Validator working directory: {validator.parent}")
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
-              output.write(f"validator={validators[0]}\n")
+              output.write(f"validator_dir={validator.parent}\n")
+              output.write(f"validator_file={validator.name}\n")
           PY
           sha256sum "$ARCHIVE_PATH" | tee "${RUNNER_TEMP}/nevd-validation.log"
 
       - name: Run packaged NEVD validator
         shell: bash
         env:
-          VALIDATOR: ${{ steps.extract.outputs.validator }}
+          VALIDATOR_DIR: ${{ steps.extract.outputs.validator_dir }}
+          VALIDATOR_FILE: ${{ steps.extract.outputs.validator_file }}
         run: |
           set -euo pipefail
-          python3 "$VALIDATOR" 2>&1 | tee -a "${RUNNER_TEMP}/nevd-validation.log"
+          cd "$VALIDATOR_DIR"
+          python3 "$VALIDATOR_FILE" 2>&1 | tee -a "${RUNNER_TEMP}/nevd-validation.log"
 
       - name: Publish validation log
         if: always()
