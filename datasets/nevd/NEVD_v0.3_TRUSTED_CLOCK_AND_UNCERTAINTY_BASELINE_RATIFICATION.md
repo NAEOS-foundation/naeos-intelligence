@@ -46,7 +46,7 @@ This ratification does **not**:
 - approve any model input (the current field audit remains 0/55);
 - approve benchmark release or PR merge.
 
-Source-class maximum uncertainty values require actual source-system and telemetry evidence plus a separate owner decision. The equality rule remains open and conservative pending a separate decision.
+Source-class maximum uncertainty values require actual source-system and telemetry evidence plus a separate owner decision. See the separately ratified cutoff-equality policy for the current equality rule.
 
 ## 4. Immutability and change control
 
