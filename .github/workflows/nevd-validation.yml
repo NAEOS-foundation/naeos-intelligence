@@ -102,6 +102,17 @@ jobs:
             --output "${RUNNER_TEMP}/nevd-audit-inventory.json" \
             2>&1 | tee -a "${RUNNER_TEMP}/nevd-validation.log"
 
+      - name: Generate exhaustive nested and array inventory
+        shell: bash
+        env:
+          EXTRACT_DIR: ${{ steps.extract.outputs.extract_dir }}
+        run: |
+          set -euo pipefail
+          python3 scripts/nevd_deep_inventory.py \\
+            --root "$EXTRACT_DIR" \\
+            --output "${RUNNER_TEMP}/nevd-deep-inventory.json" \\
+            2>&1 | tee -a "${RUNNER_TEMP}/nevd-validation.log"
+
       - name: Publish validation log and inventory
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -109,6 +120,6 @@ jobs:
           name: nevd-validation-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             ${{ runner.temp }}/nevd-validation.log
-            ${{ runner.temp }}/nevd-audit-inventory.json
+            ${{ runner.temp }}/nevd-audit-inventory.json\n            ${{ runner.temp }}/nevd-deep-inventory.json
           if-no-files-found: warn
           retention-days: 14
