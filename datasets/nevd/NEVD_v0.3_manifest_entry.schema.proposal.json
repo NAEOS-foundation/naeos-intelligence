@@ -3,7 +3,7 @@
   "$id": "https://naeos.dev/schemas/nevd/v0.3/temporal-provenance-manifest-entry.proposal.schema.json",
   "title": "NEVD v0.3 Temporal Provenance Manifest Entry",
   "description": "Schema candidate representing the owner-ratified NEVD v0.3 temporal provenance manifest design. Not operational until schema conformance checks and synthetic fixtures pass.",
-  "$comment": "The design contract is owner-ratified. This schema representation still requires mechanical conformance review. Cross-entry supersession, source archive resolution, digest verification, and trusted-clock evidence require validator logic.",
+  "$comment": "The design contract is owner-ratified. This schema representation still requires mechanical conformance review. Cross-entry supersession, source archive resolution, digest verification, and trusted-clock evidence require validator logic. UUID syntax and lowercase SHA-256 syntax are constrained with patterns because JSON Schema format support may be annotation-only. The validator must additionally assert UUID/date-time semantic validity, RFC 8785 canonicalization, source resolution, evidence safety, digest correctness, and cross-entry invariants.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -33,7 +33,8 @@
   "properties": {
     "manifest_entry_id": {
       "type": "string",
-      "format": "uuid"
+      "format": "uuid",
+      "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
     },
     "manifest_version": {
       "type": "string",
@@ -55,7 +56,8 @@
       "type": [
         "string",
         "null"
-      ]
+      ],
+      "pattern": "^[a-f0-9]{64}$"
     },
     "source_artifact_sha256": {
       "type": [
@@ -195,7 +197,8 @@
         "string",
         "null"
       ],
-      "format": "uuid"
+      "format": "uuid",
+      "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
     },
     "integrity": {
       "type": "object",
@@ -259,6 +262,16 @@
           },
           "evidence_refs": {
             "minItems": 1
+          },
+          "producer": {
+            "type": "object",
+            "properties": {
+              "producer_type": {
+                "not": {
+                  "const": "UNKNOWN"
+                }
+              }
+            }
           }
         }
       }
