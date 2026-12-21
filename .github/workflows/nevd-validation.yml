@@ -1,0 +1,93 @@
+name: NEVD Dataset Validation
+
+on:
+  pull_request:
+    paths:
+      - "datasets/nevd/**"
+      - ".github/workflows/nevd-validation.yml"
+  push:
+    branches: [main]
+    paths:
+      - "datasets/nevd/**"
+      - ".github/workflows/nevd-validation.yml"
+  workflow_dispatch:
+    inputs:
+      archive_path:
+        description: "Repository-relative path to the NEVD ZIP archive"
+        required: true
+        default: "datasets/nevd/NEVD_v0.2_foundation.zip"
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nevd-validation-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate-nevd:
+    name: Extract and validate NEVD archive
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Extract archive safely and locate validator
+        id: extract
+        env:
+          ARCHIVE_PATH: ${{ inputs.archive_path || 'datasets/nevd/NEVD_v0.2_foundation.zip' }}
+          EXTRACT_DIR: ${{ runner.temp }}/nevd-extracted
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import os
+          import pathlib
+          import zipfile
+
+          archive = pathlib.Path(os.environ["ARCHIVE_PATH"])
+          destination = pathlib.Path(os.environ["EXTRACT_DIR"]).resolve()
+          if not archive.is_file():
+              raise SystemExit(f"NEVD archive not found: {archive}")
+          destination.mkdir(parents=True, exist_ok=True)
+
+          with zipfile.ZipFile(archive) as bundle:
+              bad = bundle.testzip()
+              if bad:
+                  raise SystemExit(f"ZIP CRC check failed at: {bad}")
+              for member in bundle.infolist():
+                  target = (destination / member.filename).resolve()
+                  if target != destination and destination not in target.parents:
+                      raise SystemExit(f"Unsafe ZIP member path: {member.filename}")
+              bundle.extractall(destination)
+
+          validators = sorted(destination.rglob("validate_nevd.py"))
+          if len(validators) != 1:
+              raise SystemExit(
+                  f"Expected exactly one validate_nevd.py, found {len(validators)}"
+              )
+          print(f"Extracted archive: {archive}")
+          print(f"Validator: {validators[0]}")
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              output.write(f"validator={validators[0]}\n")
+          PY
+          sha256sum "$ARCHIVE_PATH" | tee "${RUNNER_TEMP}/nevd-validation.log"
+
+      - name: Run packaged NEVD validator
+        shell: bash
+        env:
+          VALIDATOR: ${{ steps.extract.outputs.validator }}
+        run: |
+          set -euo pipefail
+          python3 "$VALIDATOR" 2>&1 | tee -a "${RUNNER_TEMP}/nevd-validation.log"
+
+      - name: Publish validation log
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: nevd-validation-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/nevd-validation.log
+          if-no-files-found: warn
+          retention-days: 14
