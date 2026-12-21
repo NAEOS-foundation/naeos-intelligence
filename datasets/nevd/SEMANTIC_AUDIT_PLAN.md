@@ -1,8 +1,8 @@
 # NEVD v0.2 semantic and methodological audit plan
 
-Status: **PLANNED — NOT YET EXECUTED**
+Status: **PARTIALLY EXECUTED — structural profile complete; semantic adjudication pending**
 
-This document defines the evidence required before NEVD may be described as a research-validated benchmark. The successful archive-validation and repository CI workflows are necessary engineering checks, not semantic or methodological approval.
+This document defines the evidence required before NEVD may be described as a research-validated benchmark. Archive validation and repository CI are necessary engineering checks, not semantic or methodological approval.
 
 ## 1. Audit objectives
 
@@ -18,13 +18,13 @@ Apply this precedence rule to each record:
 
 A missing field alone must not be treated as affirmative evidence of invalidity. A contradictory witness must not be downgraded to indeterminate merely because other evidence is missing.
 
-The field `claim.expected` represents the intended truth condition of the claim. It must not be overloaded to mean the record's assigned classification label.
+The field `claim.expected` represents the intended truth condition of the claim. It must not be overloaded to mean the record's assigned classification label. The exact nested schema mapping for expected/observed comparisons must be confirmed before implementing label adjudication.
 
 ## 3. Per-record evidence audit
 
 For every record, capture:
 
-- record identifier and lineage identifier;
+- `record_id` and scenario/lineage identifier;
 - assigned label and independently derived audit label;
 - claim and expected condition;
 - evidence required by the claim;
@@ -37,30 +37,35 @@ For every record, capture:
 
 Do not invent expected values where the source package does not define them. Mark the evidence gap and classify the record under the classification contract.
 
-## 4. Reason-code baseline
+## 4. Observed reason-code baseline
 
-Suggested codes; finalize against the actual schema before annotation.
+The executable inventory of the packaged JSONL found 20 observed codes, each appearing in 50 records. The same 20 values were present in both `label.evidence_debt` and `label.reason_codes` in the inventory.
 
-**INVALID**
+**Observed INVALID codes**
 - `ARTIFACT_DIGEST_MISMATCH`
-- `CONFIGURATION_MISMATCH`
-- `DEPENDENCY_CONTRACT_VIOLATION`
-- `POLICY_VERSION_MISMATCH`
-- `AUTHORIZATION_DENIED`
-- `WITNESS_CONTRADICTION`
 - `BUILD_IDENTITY_MISMATCH`
+- `AUTHORIZATION_POLICY_VIOLATION`
+- `ENVIRONMENT_DRIFT`
+- `DEPENDENCY_CONTRACT_MISMATCH`
+- `OBSERVATION_CONTRADICTION`
+- `POLICY_VERSION_MISMATCH`
+- `PROVENANCE_CHAIN_MISMATCH`
+- `CLAIM_WITNESS_CONFLICT`
+- `STALE_EVIDENCE_REUSE`
 
-**INDETERMINATE**
-- `MISSING_PROVENANCE`
-- `MISSING_OBSERVATION`
-- `AMBIGUOUS_IDENTITY`
-- `INCOMPLETE_ENVIRONMENT`
-- `UNVERIFIABLE_DEPENDENCY`
+**Observed INDETERMINATE codes**
+- `PROVENANCE_MISSING`
+- `BUILD_ATTESTATION_MISSING`
+- `AUTHORIZATION_RECORD_MISSING`
+- `ENVIRONMENT_EVIDENCE_MISSING`
+- `DEPENDENCY_IDENTITY_UNKNOWN`
+- `OBSERVATION_INCOMPLETE`
+- `POLICY_APPLICABILITY_UNKNOWN`
+- `PROVENANCE_ORDER_UNKNOWN`
+- `CLAIM_SCOPE_AMBIGUOUS`
+- `CHANGE_IMPACT_UNKNOWN`
 
-**VALID**
-- `ALL_REQUIRED_EVIDENCE_MATCHED`
-
-Codes must be mutually understandable, consistently applied, and validated against the final schema. A code is not a substitute for the evidence it describes.
+The inventory found no reason codes or evidence-debt entries on the 500 VALID records. This is a descriptive observation, not proof that all required evidence is present. The taxonomy above is the actual package vocabulary and supersedes the earlier illustrative list. Its semantic appropriateness and one-to-one relationship to evidence must still be adjudicated.
 
 ## 5. Split and leakage audit
 
@@ -72,7 +77,7 @@ Verify split assignment by lineage, not merely by record:
 - report per-split and per-label counts from the actual archive;
 - preserve a reproducible manifest of record IDs and lineage-to-split assignments.
 
-Any lineage overlap is a release-blocking failure until corrected and revalidated.
+The first automated profile used `scenario.scenario_id` as the lineage proxy because it is the explicit scenario identifier in the package. Confirm that this is the intended leakage-control unit and inspect any other shared scenario/template dependencies. Any lineage overlap is a release-blocking failure until corrected and revalidated.
 
 ## 6. Schema and reproducibility audit
 
@@ -81,6 +86,8 @@ Any lineage overlap is a release-blocking failure until corrected and revalidate
 - Ensure validator behavior is deterministic and reports actionable record-level failures.
 - Record archive SHA-256, schema version/digest, validator version/digest, toolchain version, and exact command.
 - Test malformed, missing, contradictory, and boundary-case records; include negative tests for path traversal and malformed archives in the packaging workflow.
+
+The schema inventory identifies the required top-level fields as: `dataset_id`, `dataset_version`, `record_id`, `schema_version`, `scenario`, `evidence`, `execution`, `environment`, `dependency`, `authorization`, `observation`, `claim`, `change_event`, `label`, and `metadata`. Nested constraints still require a dedicated schema conformance report.
 
 ## 7. Human annotation and adjudication
 
@@ -113,11 +120,14 @@ Measure agreement before adjudication and report the metric, sample size, class 
 
 ## 9. Current evidence and limitations
 
-- Archive-validation workflow run [#50829201973](https://github.com/NAEOS-foundation/naeos-intelligence/actions/runs/50829201973): success.
-- Repository CI run [#50829739280](https://github.com/NAEOS-foundation/naeos-intelligence/actions/runs/50829739280): success.
-- These runs establish that the packaged validator and repository CI completed successfully at their respective commits.
-- They do **not** establish that labels are semantically correct, that all evidence is sufficient, that human adjudication occurred, or that the dataset is a validated benchmark.
-- Semantic and methodological audit remains **not executed**. No gate B, D, or E approval is claimed by this plan.
+- Archive validator and executable inventory: [NEVD validation run #50830783203](https://github.com/NAEOS-foundation/naeos-intelligence/actions/runs/50830783203): success.
+- Latest profile commit at execution: `399bc712848c9961071f614970259aa988acf390`.
+- The profile reports 1,500 parseable records, zero exact duplicate records, balanced labels (500 each), split sizes 900/300/300, 30 scenario IDs of 50 records each, and zero scenario-ID overlap across splits.
+- Per split, each label has 300/100/100 records in train/validation/test respectively.
+- All seven implemented structural checks passed. These checks are not a full JSON Schema implementation and do not prove semantic label correctness.
+- The inventory reports a 20-code reason/evidence-debt vocabulary, with 50 occurrences per code; VALID records have empty reason/evidence-debt arrays.
+- These results do **not** establish that labels are semantically correct, that evidence values support each claim, that human adjudication occurred, or that the dataset is a validated benchmark.
+- Gate A is partially evidenced; Gate C is partially evidenced. Gate B, D, and E remain open.
 
 ## 10. Audit output required
 
