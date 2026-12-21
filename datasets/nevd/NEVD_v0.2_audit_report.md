@@ -105,3 +105,9 @@ The next implementation step is a record-level semantic evaluator that maps the 
 The workflow also generates a machine-readable inventory artifact. The first schema-outline enhancement attempt exposed a Python syntax error in the inventory script; the error was corrected in commit `8224c989aefc5b5b5ff84188bb8f0aa226f36512`. The corrected script has not yet completed a new NEVD workflow run. Therefore the structural figures above remain grounded in the earlier successful inventory run, and the expanded nested-schema output is pending CI confirmation.
 
 The schema-outline helper was added in commit `ecb691ff7a3f799767818299c103815a7de28124` after the previous run showed a missing helper definition. The corrected implementation still requires a successful workflow run before its output is accepted.
+
+## 9. Schema-depth finding
+
+The successful nested schema-outline output shows that the packaged JSON Schema declares the following top-level fields as objects without nested `properties` constraints: `authorization`, `change_event`, `claim`, `dependency`, `environment`, `evidence`, `execution`, `label`, `metadata`, `observation`, and `scenario`. This means the schema currently enforces the presence/type of these containers at most, but does not define their internal field structure, required nested fields, value types, or enums. This is a material Gate A limitation and blocks reliable schema-driven semantic adjudication until a versioned nested schema is specified and validated against all records.
+
+The inventory script now includes a recursive detector for object schema nodes lacking nested `properties`. Its output must be confirmed by the next successful run. Do not patch the existing v0.2 archive in place; schema and dataset corrections must be released as a new version with new digests and a change log.
