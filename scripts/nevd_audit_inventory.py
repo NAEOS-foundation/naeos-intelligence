@@ -73,6 +73,25 @@ def schema_outline(node: Any) -> Any:
     return result
 
 
+def collect_underspecified_objects(node: Any, path: str = "$") -> list[str]:
+    findings: list[str] = []
+    if not isinstance(node, dict):
+        return findings
+    if node.get("type") == "object" and not isinstance(node.get("properties"), dict):
+        findings.append(path)
+    properties = node.get("properties")
+    if isinstance(properties, dict):
+        for name, child in sorted(properties.items()):
+            findings.extend(collect_underspecified_objects(child, f"{path}.{name}"))
+    items = node.get("items")
+    if isinstance(items, dict):
+        findings.extend(collect_underspecified_objects(items, f"{path}[]"))
+    for keyword in ("oneOf", "anyOf", "allOf"):
+        for index, child in enumerate(node.get(keyword, [])):
+            findings.extend(collect_underspecified_objects(child, f"{path}.{keyword}[{index}]"))
+    return findings
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--root", required=True, type=pathlib.Path)
@@ -163,7 +182,7 @@ def main() -> int:
     for schema_path in schema_files:
         try:
             schema = json.loads(schema_path.read_text(encoding="utf-8"))
-            properties = schema.get("properties", {}) if isinstance(schema, dict) else {}
+            properties = schema.get("properties", {}) if isinstance(schema, dict) else {}\n            underspecified_schema_objects.extend(collect_underspecified_objects(schema))
             schema_summaries.append({
                 "path": str(schema_path.relative_to(root)),
                 "top_level_keys": sorted(schema.keys()) if isinstance(schema, dict) else [],
@@ -215,7 +234,7 @@ def main() -> int:
             {"path": path, "present_records": count, "types": dict(type_counts[path])}
             for path, count in sorted(field_counts.items())
         ],
-        "schema_files": schema_summaries,
+        "schema_files": schema_summaries,\n        "underspecified_schema_object_count": len(underspecified_schema_objects),\n        "underspecified_schema_objects": underspecified_schema_objects,
         "limitations": [
             "A passing split check uses scenario.scenario_id as the lineage key; confirm this is the intended leakage-control unit.",
             "Balanced labels and clean parsing do not prove semantic correctness or evidence sufficiency.",
