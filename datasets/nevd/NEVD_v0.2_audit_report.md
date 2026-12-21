@@ -3,9 +3,9 @@
 **Status:** Preliminary structural profile passed; semantic and human-review gates remain open.  
 **Dataset archive:** `NEVD_v0.2_foundation.zip`  
 **Archive SHA-256:** `611d94ccee5b60c9333e9d38ec48e41dc03b91b1e02869abf2ca6401bf82a073`  
-**Audit workflow:** [NEVD Dataset Validation #50830783203](https://github.com/NAEOS-foundation/naeos-intelligence/actions/runs/50830783203)  
+**Latest audit workflow:** [NEVD Dataset Validation #50832295784](https://github.com/NAEOS-foundation/naeos-intelligence/actions/runs/50832295784) — success at inventory commit `c9bc5b1ac056f169c536fa2ab6eb7ea00d922d17`  
 **Profile implementation commit:** `399bc712848c9961071f614970259aa988acf390`  
-**Profile scope:** read-only JSONL inventory, label/split distribution, scenario-ID split isolation, exact duplicate check, and top-level schema inventory.
+**Profile scope:** read-only JSONL inventory, observed record-field paths/types, label/split distribution, scenario-ID split isolation, exact duplicate check, and recursive schema-gap detection.
 
 ## 1. Structural profile
 
@@ -100,16 +100,27 @@ This inventory did not independently implement full JSON Schema validation. The 
 
 The next implementation step is a record-level semantic evaluator that maps the actual schema paths for claim expectations, evidence witnesses, execution, environment, dependency, authorization, observation, and change events. It must produce per-record findings without silently changing labels. Any classification disagreement must be written to a separate adjudication output, not patched into the source JSONL.
 
-## 8. Inventory tooling note
+## 8. Confirmed recursive schema and record-field inventory
 
-The workflow also generates a machine-readable inventory artifact. The first schema-outline enhancement attempt exposed a Python syntax error in the inventory script; the error was corrected in commit `8224c989aefc5b5b5ff84188bb8f0aa226f36512`. The corrected script has not yet completed a new NEVD workflow run. Therefore the structural figures above remain grounded in the earlier successful inventory run, and the expanded nested-schema output is pending CI confirmation.
+The latest successful workflow (#50832295784, commit `c9bc5b1ac056f169c536fa2ab6eb7ea00d922d17`) confirms the recursive schema detector and record-field inventory execute successfully.
 
-The schema-outline helper was added in commit `ecb691ff7a3f799767818299c103815a7de28124` after the previous run showed a missing helper definition. The corrected implementation still requires a successful workflow run before its output is accepted.
+- The JSONL inventory reports **55 observed field paths** across 1,500 records.
+- The schema detector reports **11 object nodes without nested `properties`**: `$.authorization`, `$.change_event`, `$.claim`, `$.dependency`, `$.environment`, `$.evidence`, `$.execution`, `$.label`, `$.metadata`, `$.observation`, and `$.scenario`.
+- The field inventory records path presence and observed JSON types, including nullable values. For example, `$.claim.expected` is boolean in 1,000 records and null in 500; several evidence/authorization/execution/observation witness fields also contain null values.
+- The inventory does not infer enum domains, semantic meaning, requiredness policy, or cross-field invariants. Array inspection is limited to a representative first element for nested path walking; array item schemas still require explicit review.
 
-## 9. Schema-depth finding
+This confirms the schema-depth finding and supplies a field map for drafting a versioned schema. It does **not** close Gate A: full nested constraints and validation against all records remain outstanding.
 
-The successful nested schema-outline output shows that the packaged JSON Schema declares the following top-level fields as objects without nested `properties` constraints: `authorization`, `change_event`, `claim`, `dependency`, `environment`, `evidence`, `execution`, `label`, `metadata`, `observation`, and `scenario`. This means the schema currently enforces the presence/type of these containers at most, but does not define their internal field structure, required nested fields, value types, or enums. This is a material Gate A limitation and blocks reliable schema-driven semantic adjudication until a versioned nested schema is specified and validated against all records.
+## 9. Gate decision
 
-The inventory script now includes a recursive detector for object schema nodes lacking nested `properties`. Its output must be confirmed by the next successful run. Do not patch the existing v0.2 archive in place; schema and dataset corrections must be released as a new version with new digests and a change log.
+| Gate | Decision | Basis |
+|---|---|---|
+| A — Structural | **Partial** | ZIP/JSONL profile and recursive inventory pass; 11 nested object schemas remain underspecified |
+| B — Semantic | **Open** | No independent expected-versus-observed adjudication |
+| C — Reproducibility | **Partial** | Workflow and inventory rerun pass; a complete reproducibility manifest and validator/schema digests remain needed |
+| D — Human review | **Open** | No independent annotation/adjudication report |
+| E — Benchmark suitability | **Open** | Scenario-ID isolation passes; near-duplicate/template leakage and external validity remain unassessed |
 
-The inventory tool now prints its recursive schema-gap findings directly into the Actions log, in addition to the downloadable JSON artifact, so the nested schema audit can be reviewed without relying on artifact extraction. This enhancement is awaiting workflow confirmation.
+## 10. Next executable audit
+
+Use the 55 observed paths to prepare a **draft nested schema** in a new versioned proposal, not by editing the v0.2 archive. Derive observed types and nullability from inventory; do not infer enums, requiredness, or business semantics without owner-approved rules. Then run full JSON Schema validation against all 1,500 records and produce a separate semantic review queue. No source labels or records may be silently changed.
