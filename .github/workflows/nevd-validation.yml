@@ -7,6 +7,7 @@ on:
       - "scripts/nevd_audit_inventory.py"
       - "scripts/nevd_deep_inventory.py"
       - "scripts/nevd_validate_schema_proposal.py"
+      - "scripts/nevd_manifest_schema_check.py"
       - ".github/workflows/nevd-validation.yml"
   push:
     branches: [main]
@@ -139,6 +140,16 @@ jobs:
             --queue "${RUNNER_TEMP}/nevd-semantic-review-queue.jsonl" \
             2>&1 | tee -a "${RUNNER_TEMP}/nevd-validation.log"
 
+      - name: Run synthetic-only temporal manifest schema conformance tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/nevd_manifest_schema_check.py \
+            --schema datasets/nevd/NEVD_v0.3_manifest_entry.schema.proposal.json \
+            --self-test \
+            --output "${RUNNER_TEMP}/nevd-manifest-schema-self-test.json" \
+            2>&1 | tee -a "${RUNNER_TEMP}/nevd-validation.log"
+
       - name: Publish validation log and inventory
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -151,5 +162,6 @@ jobs:
             ${{ runner.temp }}/nevd-v0.3-schema-proposal-validation.json
             ${{ runner.temp }}/nevd-semantic-profile.json
             ${{ runner.temp }}/nevd-semantic-review-queue.jsonl
+            ${{ runner.temp }}/nevd-manifest-schema-self-test.json
           if-no-files-found: warn
           retention-days: 14
