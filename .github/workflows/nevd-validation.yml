@@ -120,6 +120,7 @@ jobs:
           name: nevd-validation-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             ${{ runner.temp }}/nevd-validation.log
-            ${{ runner.temp }}/nevd-audit-inventory.json\n            ${{ runner.temp }}/nevd-deep-inventory.json
+            ${{ runner.temp }}/nevd-audit-inventory.json
+            ${{ runner.temp }}/nevd-deep-inventory.json
           if-no-files-found: warn
           retention-days: 14
