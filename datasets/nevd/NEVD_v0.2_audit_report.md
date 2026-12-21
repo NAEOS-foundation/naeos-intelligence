@@ -142,3 +142,20 @@ The v0.3 non-normative observed-shape proposal was checked against the immutable
 The checker is a bounded implementation of only `type`, `required`, `properties`, and `items`, matching the keywords used by this proposal. It is not a general JSON Schema validator. It does not check enums, formats, additional properties, array cardinality, cross-field invariants, evidence sufficiency, or semantic labels. The result therefore establishes only that all 1,500 source records are compatible with the limited observed-shape constraints encoded in the non-ratified proposal.
 
 Gate A gains evidence for the candidate's observed structural shape, but remains **partial** pending full schema validation, normative contract decisions, and negative fixtures. Gates B, D, and E remain open; Gate C remains partial.
+
+
+## 12. Read-only semantic consistency profile
+
+The first aggregate cross-field semantic profile completed successfully in [NEVD Dataset Validation #50835811691](https://github.com/NAEOS-foundation/naeos-intelligence/actions/runs/50835811691), at commit `5b294741f5ad471cb1a5903fbac173859ea0125f`.
+
+The profile examined all 1,500 records, found zero JSON parse errors and zero unrecognized labels, and generated a separate review queue of 500 records. No labels or source records were changed.
+
+Priority findings are documented in [NEVD_v0.2_semantic_profile_report.md](./NEVD_v0.2_semantic_profile_report.md):
+
+- 400 INVALID records have `claim.expected=false` and `observation.witness_result=true`; predicate-specific semantics and witness evidence must be reviewed before interpreting this as contradiction.
+- 450 INVALID records have `authorization_evidence=true` and `decision=ALLOW`; an ALLOW at this boundary does not necessarily establish overall record validity.
+- 450 INDETERMINATE records have positive witness and authorization signals; other evidence dimensions may still be incomplete or unknown.
+- The sets of `reason_codes` and `evidence_debt` are identical in all 1,500 records. Whether they are intentionally synonymous or should have distinct semantics requires owner ratification.
+- All 500 INDETERMINATE records have `claim.expected` null/absent in the observed profile. Null semantics remain unratified.
+
+These are review signals, not proven mislabels. Gate B remains **OPEN** pending source-evidence review and independent human adjudication.
