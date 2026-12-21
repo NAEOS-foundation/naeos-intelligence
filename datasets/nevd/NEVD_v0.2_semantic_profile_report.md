@@ -109,7 +109,8 @@ All 500 INDETERMINATE records have `claim.expected` null/absent in the observed 
 2. **INVALID despite ALLOW:** review the 450 INVALID records with authorization evidence=true and decision=ALLOW. Establish whether the violation occurs at another policy boundary or whether the label rationale is contradictory.
 3. **INDETERMINATE despite apparently positive evidence:** review 450 records with witness=true, 450 with authorization evidence=true/ALLOW, and 350 with dependency verified=true/provenance COMPLETE. These dimensions may be positive while another required dimension remains unknown.
 4. **Reason/debt field semantics:** ratify whether the two arrays are intentionally identical or represent distinct concepts.
-5. **Potential target leakage:** determine whether `claim.expected` and `change_event.changed` are target-side metadata or input features; their observed distributions strongly encode VALID/INVALID class membership. Exclude them from model inputs unless a task-specific rationale explicitly permits them.\n6. **Null contract:** define `claim.expected` null and the 50 records with null/absent witness, observation-completeness, authorization-evidence, or dependency-verification fields.
+5. **Potential target leakage:** determine whether `claim.expected` and `change_event.changed` are target-side metadata or input features; their observed distributions strongly encode VALID/INVALID class membership. Exclude them from model inputs unless a task-specific rationale explicitly permits them.
+6. **Null contract:** define `claim.expected` null and the 50 records with null/absent witness, observation-completeness, authorization-evidence, or dependency-verification fields.
 
 ## 6. Limitations and decision
 
