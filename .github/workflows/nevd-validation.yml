@@ -88,11 +88,11 @@ jobs:
           cd "$VALIDATOR_DIR"
           python3 "$VALIDATOR_FILE" 2>&1 | tee -a "${RUNNER_TEMP}/nevd-validation.log"
 
-      - name: Publish validation log
+      - name: Generate read-only semantic audit inventory\n        shell: bash\n        env:\n          EXTRACT_DIR: ${{ steps.extract.outputs.extract_dir }}\n        run: |\n          set -euo pipefail\n          python3 scripts/nevd_audit_inventory.py \\\n            --root "$EXTRACT_DIR" \\\n            --output "${RUNNER_TEMP}/nevd-audit-inventory.json" \\\n            2>&1 | tee -a "${RUNNER_TEMP}/nevd-validation.log"\n\n      - name: Publish validation log
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: nevd-validation-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/nevd-validation.log
+          path: |\n            ${{ runner.temp }}/nevd-validation.log\n            ${{ runner.temp }}/nevd-audit-inventory.json
           if-no-files-found: warn
           retention-days: 14
