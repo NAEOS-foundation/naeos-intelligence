@@ -1,0 +1,267 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://naeos.dev/schemas/nevd/v0.3/temporal-provenance-manifest-entry.proposal.schema.json",
+  "title": "NEVD v0.3 Temporal Provenance Manifest Entry",
+  "description": "NON-NORMATIVE PROPOSAL. Do not use for operational provenance until owner ratification.",
+  "$comment": "Proposal schema only. Cross-entry supersession, source archive resolution, digest verification, and conditional VERIFIED invariants require validator logic and are not fully expressible here.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "manifest_entry_id",
+    "manifest_version",
+    "source_archive_sha256",
+    "source_record_id",
+    "source_json_pointer",
+    "source_value_sha256",
+    "source_artifact_sha256",
+    "source_artifact_ref",
+    "producer",
+    "producer_version",
+    "event_time_utc",
+    "available_at_utc",
+    "captured_at_utc",
+    "clock_evidence_ref",
+    "uncertainty",
+    "derivation_ref",
+    "evidence_refs",
+    "verification_status",
+    "field_contract_ref",
+    "reviewer_ref",
+    "supersedes_entry_id",
+    "integrity"
+  ],
+  "properties": {
+    "manifest_entry_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "manifest_version": {
+      "type": "string",
+      "const": "1.0.0"
+    },
+    "source_archive_sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "source_record_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "source_json_pointer": {
+      "type": "string",
+      "pattern": "^(?:/(?:[^~/]|~0|~1)*)+$"
+    },
+    "source_value_sha256": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "source_artifact_sha256": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "source_artifact_ref": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1
+    },
+    "producer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "producer_id",
+        "producer_type"
+      ],
+      "properties": {
+        "producer_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "producer_type": {
+          "type": "string",
+          "enum": [
+            "SYSTEM",
+            "SERVICE",
+            "HUMAN",
+            "PIPELINE",
+            "UNKNOWN"
+          ]
+        }
+      }
+    },
+    "producer_version": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1
+    },
+    "event_time_utc": {
+      "$ref": "#/$defs/timestampOrNull"
+    },
+    "available_at_utc": {
+      "$ref": "#/$defs/timestampOrNull"
+    },
+    "captured_at_utc": {
+      "$ref": "#/$defs/timestamp"
+    },
+    "clock_evidence_ref": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1
+    },
+    "uncertainty": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "required": [
+        "absolute_bound",
+        "unit",
+        "method",
+        "evidence_ref"
+      ],
+      "properties": {
+        "absolute_bound": {
+          "type": "number",
+          "minimum": 0
+        },
+        "unit": {
+          "type": "string",
+          "enum": [
+            "seconds",
+            "milliseconds",
+            "microseconds",
+            "nanoseconds"
+          ]
+        },
+        "method": {
+          "type": "string",
+          "minLength": 1
+        },
+        "evidence_ref": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "derivation_ref": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1
+    },
+    "evidence_refs": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true
+    },
+    "verification_status": {
+      "type": "string",
+      "enum": [
+        "VERIFIED",
+        "UNVERIFIED",
+        "CONFLICTING",
+        "MISSING",
+        "REJECTED"
+      ]
+    },
+    "field_contract_ref": {
+      "type": "string",
+      "minLength": 1
+    },
+    "reviewer_ref": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1
+    },
+    "supersedes_entry_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "uuid"
+    },
+    "integrity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "algorithm",
+        "digest"
+      ],
+      "properties": {
+        "algorithm": {
+          "type": "string",
+          "const": "sha-256"
+        },
+        "digest": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "timestamp": {
+      "type": "string",
+      "pattern": "^\\\\d{4}-\\\\d{2}-\\\\d{2}T\\\\d{2}:\\\\d{2}:\\\\d{2}\\\\.\\\\d{6}Z$",
+      "format": "date-time"
+    },
+    "timestampOrNull": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/timestamp"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "verification_status": {
+            "const": "VERIFIED"
+          }
+        },
+        "required": [
+          "verification_status"
+        ]
+      },
+      "then": {
+        "properties": {
+          "available_at_utc": {
+            "$ref": "#/$defs/timestamp"
+          },
+          "clock_evidence_ref": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uncertainty": {
+            "type": "object"
+          },
+          "evidence_refs": {
+            "minItems": 1
+          }
+        }
+      }
+    }
+  ]
+}
