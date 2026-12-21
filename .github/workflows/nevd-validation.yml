@@ -4,7 +4,7 @@ on:
   pull_request:
     paths:
       - "datasets/nevd/**"
-      - "scripts/nevd_audit_inventory.py"
+      - "scripts/nevd_audit_inventory.py"\n      - "scripts/nevd_deep_inventory.py"
       - ".github/workflows/nevd-validation.yml"
   push:
     branches: [main]
