@@ -262,6 +262,8 @@ def main() -> int:
         "reason_code_counts": report["reason_code_counts"],
         "structural_checks": report["structural_checks"],
         "schema_files": schema_summaries,
+        "underspecified_schema_object_count": report["underspecified_schema_object_count"],
+        "underspecified_schema_objects": report["underspecified_schema_objects"],
         "semantic_labels_approved": False,
     }, indent=2, ensure_ascii=False))
     return 1 if parse_errors else 0
