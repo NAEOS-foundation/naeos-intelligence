@@ -124,3 +124,21 @@ This confirms the schema-depth finding and supplies a field map for drafting a v
 ## 10. Next executable audit
 
 Use the 55 observed paths to prepare a **draft nested schema** in a new versioned proposal, not by editing the v0.2 archive. Derive observed types and nullability from inventory; do not infer enums, requiredness, or business semantics without owner-approved rules. Then run full JSON Schema validation against all 1,500 records and produce a separate semantic review queue. No source labels or records may be silently changed.
+
+
+## 11. v0.3 observed-shape proposal compatibility check
+
+The v0.3 non-normative observed-shape proposal was checked against the immutable v0.2 JSONL source in GitHub Actions:
+
+- Workflow: [NEVD Dataset Validation #50835247799](https://github.com/NAEOS-foundation/naeos-intelligence/actions/runs/50835247799)
+- Commit: `6ea0aa419431856b8fec429e27ffab90bdb880d0`
+- Records examined: 1,500
+- JSON parse errors: 0
+- Invalid JSON-path groups: 0
+- Total violations: 0
+- Source JSONL SHA-256: `a6b3f1b406c0dc7b18b46ad0662ef3e4554e3bb4d0bfbfb8705ae8c1c5b63454`
+- Proposal SHA-256: `5a833163978db7ec6239efd750370538d8712c3d1abaacad007e5e3b8eae7879`
+
+The checker is a bounded implementation of only `type`, `required`, `properties`, and `items`, matching the keywords used by this proposal. It is not a general JSON Schema validator. It does not check enums, formats, additional properties, array cardinality, cross-field invariants, evidence sufficiency, or semantic labels. The result therefore establishes only that all 1,500 source records are compatible with the limited observed-shape constraints encoded in the non-ratified proposal.
+
+Gate A gains evidence for the candidate's observed structural shape, but remains **partial** pending full schema validation, normative contract decisions, and negative fixtures. Gates B, D, and E remain open; Gate C remains partial.
