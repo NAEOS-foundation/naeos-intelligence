@@ -26,6 +26,17 @@ Default fail-closed rule: unresolved fields are excluded from model inputs until
 | `$.dataset_version` | Metadata/evaluation-only | Version metadata; never use as an accidental class proxy. |
 | `$.record_id` | Metadata/evaluation-only | Identifier; exclude from predictors. |
 | `$.schema_version` | Metadata/evaluation-only | Schema compatibility metadata; exclude by default. |
+| `$.scenario` | Unresolved | Container; role derives from reviewed child fields, not as a flattened feature. |
+| `$.evidence` | Unresolved | Container; role derives from reviewed child fields, not as a flattened feature. |
+| `$.execution` | Unresolved | Container; role derives from reviewed child fields, not as a flattened feature. |
+| `$.environment` | Unresolved | Container; role derives from reviewed child fields, not as a flattened feature. |
+| `$.dependency` | Unresolved | Container; role derives from reviewed child fields, not as a flattened feature. |
+| `$.authorization` | Unresolved | Container; role derives from reviewed child fields, not as a flattened feature. |
+| `$.observation` | Unresolved | Container; role derives from reviewed child fields, not as a flattened feature. |
+| `$.claim` | Unresolved | Container includes target-side expected predicate; never pass wholesale to model. |
+| `$.change_event` | Unresolved | Container includes high-risk changed flag; never pass wholesale to model. |
+| `$.label` | Target/label | Entire label container is target-side annotation; exclude from predictors. |
+| `$.metadata` | Metadata/evaluation-only | Entire metadata container is bookkeeping/provenance; exclude by default. |
 | `$.scenario.description` | Unresolved | Free text may reveal scenario/label; inspect and redact or exclude pending leakage review. |
 | `$.scenario.lineage_id` | Metadata/evaluation-only | Grouping key; use for split isolation, not prediction. |
 | `$.scenario.scenario_family` | Unresolved | May be a legitimate task input or encode scenario/label; owner decision. |
