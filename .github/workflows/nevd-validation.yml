@@ -108,10 +108,7 @@ jobs:
           EXTRACT_DIR: ${{ steps.extract.outputs.extract_dir }}
         run: |
           set -euo pipefail
-          python3 scripts/nevd_deep_inventory.py \\
-            --root "$EXTRACT_DIR" \\
-            --output "${RUNNER_TEMP}/nevd-deep-inventory.json" \\
-            2>&1 | tee -a "${RUNNER_TEMP}/nevd-validation.log"
+          python3 scripts/nevd_deep_inventory.py --root "$EXTRACT_DIR" --output "${RUNNER_TEMP}/nevd-deep-inventory.json" 2>&1 | tee -a "${RUNNER_TEMP}/nevd-validation.log"
 
       - name: Publish validation log and inventory
         if: always()
