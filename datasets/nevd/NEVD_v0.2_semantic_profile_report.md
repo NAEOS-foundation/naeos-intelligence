@@ -2,8 +2,9 @@
 
 **Status:** Exploratory profile only — not a semantic adjudication or ground-truth approval.  
 **Source:** Immutable `NEVD_v0.2_foundation.zip` and its JSONL records.  
-**Workflow:** [NEVD Dataset Validation #50835811691](https://github.com/NAEOS-foundation/naeos-intelligence/actions/runs/50835811691)  
-**Profile commit:** `5b294741f5ad471cb1a5903fbac173859ea0125f`  
+**Workflow:** [NEVD Dataset Validation #50835944796](https://github.com/NAEOS-foundation/naeos-intelligence/actions/runs/50835944796)  
+**Profile commit:** `29b2bcb97c49a063f824fdb83755fb09ca21e4e2`  
+**Artifact:** [CI inventory and semantic review queue](https://github.com/NAEOS-foundation/naeos-intelligence/actions/runs/50835944796/artifacts/17452229548)  
 **Source JSONL SHA-256:** `a6b3f1b406c0dc7b18b46ad0662ef3e4554e3bb4d0bfbfb8705ae8c1c5b63454` (verified by proposal compatibility run #50835247799; same immutable archive source)  
 **Records examined:** 1,500  
 **JSON parse errors:** 0  
@@ -67,6 +68,18 @@ A verified dependency and COMPLETE provenance do not by themselves establish ove
 - INVALID: 400 have witness=true and observation_complete=true; 100 have witness=false and observation_complete=true.
 - INDETERMINATE: 400 have witness=true and observation_complete=true; 50 have witness=true and completeness null/absent; 50 have witness null/absent and completeness=true.
 
+
+### Change-event flag and potential target leakage
+
+| Label | `change_event.changed` | Records |
+|---|---|---:|
+| VALID | false | 500 |
+| INVALID | true | 500 |
+| INDETERMINATE | false | 450 |
+| INDETERMINATE | true | 50 |
+
+The `change_event.changed` value perfectly separates the VALID and INVALID classes in this sample. `claim.expected` also maps exactly to VALID=true, INVALID=false, and INDETERMINATE=null/absent. These are high-priority **potential target-leakage features** if either field is exposed to a model or evaluator as an input. They may be legitimate target-side annotations or scenario metadata, but the dataset must explicitly declare their role. Before benchmark use, create a feature/target/metadata partition and rerun leakage analysis with these fields excluded from model inputs.
+
 ## 3. Reason-code and evidence-debt relationship
 
 - INVALID: 500 records have a reason code; the per-code distribution is 50 for each of 10 observed INVALID codes.
@@ -96,7 +109,7 @@ All 500 INDETERMINATE records have `claim.expected` null/absent in the observed 
 2. **INVALID despite ALLOW:** review the 450 INVALID records with authorization evidence=true and decision=ALLOW. Establish whether the violation occurs at another policy boundary or whether the label rationale is contradictory.
 3. **INDETERMINATE despite apparently positive evidence:** review 450 records with witness=true, 450 with authorization evidence=true/ALLOW, and 350 with dependency verified=true/provenance COMPLETE. These dimensions may be positive while another required dimension remains unknown.
 4. **Reason/debt field semantics:** ratify whether the two arrays are intentionally identical or represent distinct concepts.
-5. **Null contract:** define `claim.expected` null and the 50 records with null/absent witness, observation-completeness, authorization-evidence, or dependency-verification fields.
+5. **Potential target leakage:** determine whether `claim.expected` and `change_event.changed` are target-side metadata or input features; their observed distributions strongly encode VALID/INVALID class membership. Exclude them from model inputs unless a task-specific rationale explicitly permits them.\n6. **Null contract:** define `claim.expected` null and the 50 records with null/absent witness, observation-completeness, authorization-evidence, or dependency-verification fields.
 
 ## 6. Limitations and decision
 
