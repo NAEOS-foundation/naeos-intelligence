@@ -11,6 +11,7 @@ on:
     paths:
       - "datasets/nevd/**"
       - "scripts/nevd_audit_inventory.py"
+      - "scripts/nevd_deep_inventory.py"
       - ".github/workflows/nevd-validation.yml"
   workflow_dispatch:
     inputs:
