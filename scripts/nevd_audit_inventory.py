@@ -147,7 +147,8 @@ def main() -> int:
                 "required_fields": schema.get("required", []) if isinstance(schema, dict) else [],
                 "record_properties": sorted(properties.keys()) if isinstance(properties, dict) else [],
                 "json_schema_version": schema.get("$schema") if isinstance(schema, dict) else None,
-                "title": schema.get("title") if isinstance(schema, dict) else None,\n                "schema_structure": schema_outline(schema),
+                "title": schema.get("title") if isinstance(schema, dict) else None,
+                "schema_structure": schema_outline(schema),
             })
         except (OSError, json.JSONDecodeError) as exc:
             schema_summaries.append({"path": str(schema_path.relative_to(root)), "error": str(exc)})
