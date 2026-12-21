@@ -4,7 +4,8 @@
 **Baseline:** NEVD v0.2 immutable archive  
 **Source archive SHA-256:** `611d94ccee5b60c9333e9d38ec48e41dc03b91b1e02869abf2ca6401bf82a073`  
 **Deep inventory evidence:** [Run #50834166211](https://github.com/NAEOS-foundation/naeos-intelligence/actions/runs/50834166211) — job log includes exhaustive field-path output  
-**Schema design notes:** [NEVD_v0.3_SCHEMA_PROPOSAL_NOTES.md](./NEVD_v0.3_SCHEMA_PROPOSAL_NOTES.md)
+**Schema design notes:** [NEVD_v0.3_SCHEMA_PROPOSAL_NOTES.md](./NEVD_v0.3_SCHEMA_PROPOSAL_NOTES.md)  
+**Non-normative schema shape proposal:** [NEVD_v0.3_record.schema.proposal.json](./NEVD_v0.3_record.schema.proposal.json)
 
 ## 1. Decision rules
 
@@ -108,8 +109,8 @@ Classification precedence to preserve:
 - [ ] Approve enum vocabulary and definitions.
 - [ ] Approve additional-property policy at each object boundary.
 - [ ] Approve cross-field invariants and classification semantics.
-- [ ] Generate candidate JSON Schema with explicit proposal status.
+- [x] Generate a non-normative observed-shape JSON Schema proposal; nested requiredness and semantic rules remain unratified.
 - [ ] Validate all 1,500 source records without mutation and publish failures by JSON path.
 - [ ] Add negative fixtures and schema/validator/source digests.
 
-**Decision:** no schema constraints are ratified by this matrix. v0.2 remains unchanged and immutable.
+**Decision:** no nested schema constraints are ratified by this matrix. The linked v0.3 JSON Schema is an observed-shape proposal only; it must not be treated as normative or used to claim semantic validity. v0.2 remains unchanged and immutable.
