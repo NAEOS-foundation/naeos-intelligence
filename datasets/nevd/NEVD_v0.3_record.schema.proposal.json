@@ -1,0 +1,253 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://naeos.dev/schemas/nevd/v0.3/record.schema.proposal.json",
+  "title": "NEVD v0.3 Record — Observed Shape Proposal",
+  "description": "Non-normative proposal derived from the NEVD v0.2 deep CI inventory. Nested property types describe observed sample shape only. No nested requiredness, enum vocabulary, cardinality bounds, semantic invariants, or closed-object policy are ratified.",
+  "$comment": "WORKING DRAFT — NOT RATIFIED. Do not use as a production validator or as semantic ground truth. Owner decisions are required before normative release.",
+  "type": "object",
+  "required": [
+    "dataset_id",
+    "dataset_version",
+    "record_id",
+    "schema_version",
+    "scenario",
+    "evidence",
+    "execution",
+    "environment",
+    "dependency",
+    "authorization",
+    "observation",
+    "claim",
+    "change_event",
+    "label",
+    "metadata"
+  ],
+  "properties": {
+    "dataset_id": {
+      "type": "string"
+    },
+    "dataset_version": {
+      "type": "string"
+    },
+    "record_id": {
+      "type": "string"
+    },
+    "schema_version": {
+      "type": "string"
+    },
+    "scenario": {
+      "type": "object",
+      "properties": {
+        "description": {
+          "type": "string"
+        },
+        "lineage_id": {
+          "type": "string"
+        },
+        "scenario_family": {
+          "type": "string"
+        },
+        "scenario_id": {
+          "type": "string"
+        },
+        "split": {
+          "type": "string"
+        }
+      }
+    },
+    "evidence": {
+      "type": "object",
+      "properties": {
+        "artifact_digest": {
+          "type": "string"
+        },
+        "artifact_id": {
+          "type": "string"
+        },
+        "evidence_id": {
+          "type": "string"
+        },
+        "provenance": {
+          "type": "string"
+        },
+        "provenance_status": {
+          "type": "string"
+        }
+      }
+    },
+    "execution": {
+      "type": "object",
+      "properties": {
+        "build_attestation": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "build_identity": {
+          "type": "string"
+        },
+        "execution_id": {
+          "type": "string"
+        },
+        "test_build_identity": {
+          "type": "string"
+        },
+        "test_identity": {
+          "type": "string"
+        }
+      }
+    },
+    "environment": {
+      "type": "object",
+      "properties": {
+        "configuration_digest": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "runtime": {
+          "type": "string"
+        },
+        "runtime_version": {
+          "type": "string"
+        }
+      }
+    },
+    "dependency": {
+      "type": "object",
+      "properties": {
+        "contract_id": {
+          "type": "string"
+        },
+        "declared_version": {
+          "type": "string"
+        },
+        "resolved_version": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "verified": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        }
+      }
+    },
+    "authorization": {
+      "type": "object",
+      "properties": {
+        "authorization_evidence": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "decision": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "policy_id": {
+          "type": "string"
+        },
+        "policy_version": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "observation": {
+      "type": "object",
+      "properties": {
+        "boundary": {
+          "type": "string"
+        },
+        "observation_complete": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "witness_result": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        }
+      }
+    },
+    "claim": {
+      "type": "object",
+      "properties": {
+        "expected": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "predicate": {
+          "type": "string"
+        }
+      }
+    },
+    "change_event": {
+      "type": "object",
+      "properties": {
+        "change_type": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "changed": {
+          "type": "boolean"
+        }
+      }
+    },
+    "label": {
+      "type": "object",
+      "properties": {
+        "evidence_debt": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "reason_codes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "validity": {
+          "type": "string"
+        }
+      }
+    },
+    "metadata": {
+      "type": "object",
+      "properties": {
+        "annotation_status": {
+          "type": "string"
+        },
+        "generator_version": {
+          "type": "string"
+        },
+        "human_review_status": {
+          "type": "string"
+        },
+        "origin": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}
