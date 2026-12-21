@@ -99,6 +99,14 @@ Classification precedence to preserve:
 2. INDETERMINATE — no affirmative contradiction, but required evidence is missing, ambiguous, incomplete, or unverifiable.
 3. VALID — all required evidence is present, attributable, internally consistent, and matches expected values.
 
+### Potential target-leakage review
+
+The aggregate profile observed `claim.expected` as true for all VALID records, false for all INVALID records, and null/absent for all INDETERMINATE records. It also observed `change_event.changed=false` for all VALID records and `true` for all INVALID records (INDETERMINATE: 450 false, 50 true).
+
+Before v0.3 ratification, the owner must classify every field as one of: **model input**, **target/label**, or **metadata/evaluation-only**. These two fields are potential direct label proxies and must not enter model inputs unless the benchmark task explicitly defines that use and documents the resulting leakage implications. This decision belongs in the feature/target partition and benchmark protocol, not merely in JSON Schema.
+
+Evidence: [NEVD semantic profile report](./NEVD_v0.2_semantic_profile_report.md), based on [workflow #50835944796](https://github.com/NAEOS-foundation/naeos-intelligence/actions/runs/50835944796).
+
 ## 7. Non-mutating proposal compatibility run
 
 **Workflow evidence:** [NEVD Dataset Validation #50835247799](https://github.com/NAEOS-foundation/naeos-intelligence/actions/runs/50835247799) at commit `6ea0aa419431856b8fec429e27ffab90bdb880d0`.
@@ -126,6 +134,7 @@ The bounded checker evaluates only the proposal's `type`, `required`, `propertie
 - [ ] Approve enum vocabulary and definitions.
 - [ ] Approve additional-property policy at each object boundary.
 - [ ] Approve cross-field invariants and classification semantics.
+- [ ] Ratify input/target/metadata partition and exclude potential target-leakage fields from model inputs.
 - [x] Generate a non-normative observed-shape JSON Schema proposal; nested requiredness and semantic rules remain unratified.
 - [x] Run non-mutating bounded compatibility check over all 1,500 source records; zero violations. This is not full JSON Schema or semantic validation.
 - [ ] Add negative fixtures and schema/validator/source digests.
