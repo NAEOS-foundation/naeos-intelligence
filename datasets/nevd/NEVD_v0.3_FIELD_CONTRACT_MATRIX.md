@@ -99,7 +99,24 @@ Classification precedence to preserve:
 2. INDETERMINATE — no affirmative contradiction, but required evidence is missing, ambiguous, incomplete, or unverifiable.
 3. VALID — all required evidence is present, attributable, internally consistent, and matches expected values.
 
-## 7. Ratification checklist
+## 7. Non-mutating proposal compatibility run
+
+**Workflow evidence:** [NEVD Dataset Validation #50835247799](https://github.com/NAEOS-foundation/naeos-intelligence/actions/runs/50835247799) at commit `6ea0aa419431856b8fec429e27ffab90bdb880d0`.
+
+| Measure | Result |
+|---|---:|
+| Source records examined | 1,500 |
+| JSON parse errors | 0 |
+| Invalid JSON-path groups | 0 |
+| Total violations | 0 |
+| Proposal SHA-256 | `5a833163978db7ec6239efd750370538d8712c3d1abaacad007e5e3b8eae7879` |
+| Source JSONL SHA-256 | `a6b3f1b406c0dc7b18b46ad0662ef3e4554e3bb4d0bfbfb8705ae8c1c5b63454` |
+
+The bounded checker evaluates only the proposal's `type`, `required`, `properties`, and `items` keywords. It is not a general JSON Schema implementation. A zero-violation result proves compatibility with those encoded constraints only. It does not validate enums, formats, additional properties, cardinality, cross-field rules, evidence sufficiency, or semantic label correctness. The proposal remains non-normative.
+
+## 8. Ratification checklist
+
+
 
 - [x] Review deep-inventory job log and populate all 11 nested-object child paths and observed field types. Array distributions recorded; normative rules remain open.
 - [ ] Approve identifier and version policies.
@@ -110,7 +127,7 @@ Classification precedence to preserve:
 - [ ] Approve additional-property policy at each object boundary.
 - [ ] Approve cross-field invariants and classification semantics.
 - [x] Generate a non-normative observed-shape JSON Schema proposal; nested requiredness and semantic rules remain unratified.
-- [ ] Validate all 1,500 source records without mutation and publish failures by JSON path.
+- [x] Run non-mutating bounded compatibility check over all 1,500 source records; zero violations. This is not full JSON Schema or semantic validation.
 - [ ] Add negative fixtures and schema/validator/source digests.
 
 **Decision:** no nested schema constraints are ratified by this matrix. The linked v0.3 JSON Schema is an observed-shape proposal only; it must not be treated as normative or used to claim semantic validity. v0.2 remains unchanged and immutable.
