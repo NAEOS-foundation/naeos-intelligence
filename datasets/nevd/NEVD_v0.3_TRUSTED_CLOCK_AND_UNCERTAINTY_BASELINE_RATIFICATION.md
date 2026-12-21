@@ -40,7 +40,7 @@ Only `PRE_CUTOFF` can satisfy the temporal-availability requirement. `CUTOFF_OVE
 This ratification does **not**:
 
 - approve numeric source-class maximum uncertainty values or a universal tolerance;
-- decide whether exact equality at the cutoff is accepted;
+- this document does not decide exact equality at the cutoff. The separately owner-ratified `NEVD_v0.3_CUTOFF_EQUALITY_POLICY_PROPOSAL.md` now governs it: point-estimate equality `t == c` is `CUTOFF_EQUALITY_UNRESOLVED`; upper-bound equality `t + u == c` remains eligible only when `t < c` and all baseline checks pass;
 - settle clock rollback, holdover, leap-second, or conflicting-source edge cases beyond the general fail-closed requirement;
 - create operational provenance entries or timestamps;
 - approve any model input (the current field audit remains 0/55);
