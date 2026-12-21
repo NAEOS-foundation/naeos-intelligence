@@ -14,6 +14,8 @@ on:
       - "datasets/nevd/**"
       - "scripts/nevd_audit_inventory.py"
       - "scripts/nevd_deep_inventory.py"
+      - "scripts/nevd_validate_schema_proposal.py"
+      - "scripts/nevd_semantic_profile.py"
       - ".github/workflows/nevd-validation.yml"
   workflow_dispatch:
     inputs:
@@ -125,6 +127,18 @@ jobs:
             --output "${RUNNER_TEMP}/nevd-v0.3-schema-proposal-validation.json" \
             2>&1 | tee -a "${RUNNER_TEMP}/nevd-validation.log"
 
+      - name: Generate read-only semantic consistency profile and review queue
+        shell: bash
+        env:
+          EXTRACT_DIR: ${{ steps.extract.outputs.extract_dir }}
+        run: |
+          set -euo pipefail
+          python3 scripts/nevd_semantic_profile.py \\
+            --root "$EXTRACT_DIR" \\
+            --output "${RUNNER_TEMP}/nevd-semantic-profile.json" \\
+            --queue "${RUNNER_TEMP}/nevd-semantic-review-queue.jsonl" \\
+            2>&1 | tee -a "${RUNNER_TEMP}/nevd-validation.log"
+
       - name: Publish validation log and inventory
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -135,5 +149,7 @@ jobs:
             ${{ runner.temp }}/nevd-audit-inventory.json
             ${{ runner.temp }}/nevd-deep-inventory.json
             ${{ runner.temp }}/nevd-v0.3-schema-proposal-validation.json
+            ${{ runner.temp }}/nevd-semantic-profile.json
+            ${{ runner.temp }}/nevd-semantic-review-queue.jsonl
           if-no-files-found: warn
           retention-days: 14
