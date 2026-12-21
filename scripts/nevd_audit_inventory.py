@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Read-only structural inventory for the packaged NEVD dataset.
+"""Read-only structural and split-integrity audit for the packaged NEVD dataset.
 
-This tool deliberately does not assign or approve semantic labels. It inventories
-JSONL records and surfaces candidate fields for a subsequent evidence audit.
+This tool does not certify semantic labels. It reports reproducible counts,
+checks explicit structural invariants, and exposes fields for human review.
 """
 from __future__ import annotations
 
@@ -11,17 +11,16 @@ import collections
 import hashlib
 import json
 import pathlib
-import re
 import sys
 from typing import Any
 
 
-KEY_HINTS = re.compile(
-    r"(label|class|lineage|scenario|split|partition|record.?id|claim|expected|"
-    r"evidence|observed|actual|reason|provenance|policy|artifact|digest|"
-    r"authorization|observation|build|dependency)",
-    re.IGNORECASE,
-)
+def get_path(value: Any, *parts: str) -> Any:
+    for part in parts:
+        if not isinstance(value, dict) or part not in value:
+            return None
+        value = value[part]
+    return value
 
 
 def walk(value: Any, prefix: str = "$"):
@@ -33,6 +32,22 @@ def walk(value: Any, prefix: str = "$"):
     elif isinstance(value, list):
         for index, child in enumerate(value[:1]):
             yield from walk(child, f"{prefix}[{index}]")
+
+
+def kind(value: Any) -> str:
+    if value is None:
+        return "null"
+    if isinstance(value, bool):
+        return "boolean"
+    if isinstance(value, (int, float)):
+        return "number"
+    if isinstance(value, str):
+        return "string"
+    if isinstance(value, list):
+        return "array"
+    if isinstance(value, dict):
+        return "object"
+    return type(value).__name__
 
 
 def main() -> int:
@@ -48,30 +63,11 @@ def main() -> int:
         raise SystemExit(f"Expected exactly one JSONL file; found {len(jsonl_files)}")
 
     source = jsonl_files[0]
+    records: list[dict[str, Any]] = []
     field_counts: collections.Counter[str] = collections.Counter()
     type_counts: dict[str, collections.Counter[str]] = collections.defaultdict(collections.Counter)
-    candidate_values: dict[str, collections.Counter[str]] = collections.defaultdict(collections.Counter)
-    label_candidates: dict[str, collections.Counter[str]] = collections.defaultdict(collections.Counter)
-    split_candidates: dict[str, collections.Counter[str]] = collections.defaultdict(collections.Counter)
-    lineage_candidates: dict[str, collections.Counter[str]] = collections.defaultdict(collections.Counter)
     record_hashes: collections.Counter[str] = collections.Counter()
     parse_errors: list[dict[str, Any]] = []
-    record_count = 0
-
-    def kind(value: Any) -> str:
-        if value is None:
-            return "null"
-        if isinstance(value, bool):
-            return "boolean"
-        if isinstance(value, (int, float)):
-            return "number"
-        if isinstance(value, str):
-            return "string"
-        if isinstance(value, list):
-            return "array"
-        if isinstance(value, dict):
-            return "object"
-        return type(value).__name__
 
     with source.open("r", encoding="utf-8") as handle:
         for line_number, raw in enumerate(handle, 1):
@@ -82,61 +78,124 @@ def main() -> int:
             except json.JSONDecodeError as exc:
                 parse_errors.append({"line": line_number, "error": str(exc)})
                 continue
-            record_count += 1
+            if not isinstance(record, dict):
+                parse_errors.append({"line": line_number, "error": "record is not a JSON object"})
+                continue
+            records.append(record)
             canonical = json.dumps(record, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
             record_hashes[hashlib.sha256(canonical.encode("utf-8")).hexdigest()] += 1
             for path, value in walk(record):
                 field_counts[path] += 1
                 type_counts[path][kind(value)] += 1
-                leaf = path.rsplit(".", 1)[-1].lower()
-                if KEY_HINTS.search(leaf):
-                    rendered = json.dumps(value, ensure_ascii=False, sort_keys=True)
-                    candidate_values[path][rendered[:180]] += 1
-                    if re.search(r"(label|class)", leaf):
-                        label_candidates[path][str(value)[:100]] += 1
-                    if re.search(r"(split|partition)", leaf):
-                        split_candidates[path][str(value)[:100]] += 1
-                    if re.search(r"(lineage|scenario)", leaf):
-                        lineage_candidates[path][str(value)[:100]] += 1
+
+    label_counts: collections.Counter[str] = collections.Counter()
+    split_counts: collections.Counter[str] = collections.Counter()
+    label_by_split: dict[str, collections.Counter[str]] = collections.defaultdict(collections.Counter)
+    lineage_splits: dict[str, set[str]] = collections.defaultdict(set)
+    lineage_record_counts: collections.Counter[str] = collections.Counter()
+    evidence_debt_counts: collections.Counter[str] = collections.Counter()
+    reason_code_counts: collections.Counter[str] = collections.Counter()
+    malformed_label_records: list[int] = []
+    missing_scenario_records: list[int] = []
+
+    for index, record in enumerate(records, 1):
+        label_obj = record.get("label")
+        validity = label_obj.get("validity") if isinstance(label_obj, dict) else None
+        split = get_path(record, "scenario", "split")
+        scenario_id = get_path(record, "scenario", "scenario_id")
+
+        if validity not in {"VALID", "INVALID", "INDETERMINATE"}:
+            malformed_label_records.append(index)
+        else:
+            label_counts[validity] += 1
+            if isinstance(split, str):
+                label_by_split[split][validity] += 1
+
+        if isinstance(split, str):
+            split_counts[split] += 1
+        if isinstance(scenario_id, str) and scenario_id:
+            lineage_splits[scenario_id].add(split if isinstance(split, str) else "<missing>")
+            lineage_record_counts[scenario_id] += 1
+        else:
+            missing_scenario_records.append(index)
+
+        if isinstance(label_obj, dict):
+            for code in label_obj.get("evidence_debt", []) if isinstance(label_obj.get("evidence_debt", []), list) else []:
+                evidence_debt_counts[str(code)] += 1
+            for code in label_obj.get("reason_codes", []) if isinstance(label_obj.get("reason_codes", []), list) else []:
+                reason_code_counts[str(code)] += 1
+
+    overlapping_lineages = {
+        lineage: sorted(splits)
+        for lineage, splits in lineage_splits.items()
+        if len(splits) > 1
+    }
+    lineage_size_distribution = collections.Counter(lineage_record_counts.values())
+    split_lineage_counts: dict[str, int] = collections.Counter()
+    for lineage, splits in lineage_splits.items():
+        for split in splits:
+            split_lineage_counts[split] += 1
 
     schema_summaries = []
     for schema_path in schema_files:
         try:
             schema = json.loads(schema_path.read_text(encoding="utf-8"))
+            properties = schema.get("properties", {}) if isinstance(schema, dict) else {}
             schema_summaries.append({
                 "path": str(schema_path.relative_to(root)),
                 "top_level_keys": sorted(schema.keys()) if isinstance(schema, dict) else [],
+                "required_fields": schema.get("required", []) if isinstance(schema, dict) else [],
+                "record_properties": sorted(properties.keys()) if isinstance(properties, dict) else [],
                 "json_schema_version": schema.get("$schema") if isinstance(schema, dict) else None,
                 "title": schema.get("title") if isinstance(schema, dict) else None,
             })
         except (OSError, json.JSONDecodeError) as exc:
             schema_summaries.append({"path": str(schema_path.relative_to(root)), "error": str(exc)})
 
+    expected_labels = {"VALID": 500, "INVALID": 500, "INDETERMINATE": 500}
+    expected_splits = {"train": 900, "validation": 300, "test": 300}
+    structural_checks = {
+        "jsonl_parse_clean": len(parse_errors) == 0,
+        "expected_label_balance": dict(label_counts) == expected_labels,
+        "expected_split_sizes": dict(split_counts) == expected_splits,
+        "scenario_ids_present": len(missing_scenario_records) == 0,
+        "scenario_lineages_do_not_cross_splits": len(overlapping_lineages) == 0,
+        "no_exact_duplicate_records": all(count == 1 for count in record_hashes.values()),
+        "all_labels_recognized": len(malformed_label_records) == 0,
+    }
+
     report = {
-        "audit_type": "structural_inventory_only",
+        "audit_type": "structural_and_split_integrity_profile",
         "semantic_labels_approved": False,
         "root_relative_jsonl": str(source.relative_to(root)),
-        "record_count": record_count,
+        "record_count": len(records),
         "parse_error_count": len(parse_errors),
         "parse_errors_sample": parse_errors[:25],
-        "duplicate_record_groups": sum(1 for count in record_hashes.values() if count > 1),
-        "duplicate_record_excess_count": sum(count - 1 for count in record_hashes.values() if count > 1),
+        "exact_duplicate_record_groups": sum(1 for count in record_hashes.values() if count > 1),
+        "exact_duplicate_record_excess_count": sum(count - 1 for count in record_hashes.values() if count > 1),
+        "label_counts": dict(label_counts),
+        "split_counts": dict(split_counts),
+        "label_by_split": {split: dict(counts) for split, counts in sorted(label_by_split.items())},
+        "lineage_count": len(lineage_splits),
+        "lineage_size_distribution": dict(lineage_size_distribution),
+        "lineage_counts_by_split": dict(split_lineage_counts),
+        "cross_split_lineage_count": len(overlapping_lineages),
+        "cross_split_lineage_examples": dict(list(sorted(overlapping_lineages.items()))[:25]),
+        "missing_scenario_record_count": len(missing_scenario_records),
+        "malformed_label_record_count": len(malformed_label_records),
+        "evidence_debt_counts": dict(evidence_debt_counts),
+        "reason_code_counts": dict(reason_code_counts),
+        "structural_checks": structural_checks,
+        "structural_checks_pass": all(structural_checks.values()),
         "field_paths": [
             {"path": path, "present_records": count, "types": dict(type_counts[path])}
             for path, count in sorted(field_counts.items())
         ],
-        "candidate_label_fields": {path: dict(counts) for path, counts in sorted(label_candidates.items())},
-        "candidate_split_fields": {path: dict(counts) for path, counts in sorted(split_candidates.items())},
-        "candidate_lineage_fields": {path: dict(counts) for path, counts in sorted(lineage_candidates.items())},
-        "candidate_evidence_values": {
-            path: dict(counts.most_common(12))
-            for path, counts in sorted(candidate_values.items())
-        },
         "schema_files": schema_summaries,
         "limitations": [
-            "Field names are discovered heuristically and are not treated as an approved schema mapping.",
-            "This report does not determine whether labels are correct or evidence is sufficient.",
-            "Lineage isolation, expected-versus-observed semantics, and human adjudication require explicit review.",
+            "A passing split check uses scenario.scenario_id as the lineage key; confirm this is the intended leakage-control unit.",
+            "Balanced labels and clean parsing do not prove semantic correctness or evidence sufficiency.",
+            "Expected-versus-observed comparisons and adjudication against source evidence remain separate required audits.",
         ],
     }
     args.output.parent.mkdir(parents=True, exist_ok=True)
@@ -144,12 +203,17 @@ def main() -> int:
     print(json.dumps({
         "audit_type": report["audit_type"],
         "jsonl": report["root_relative_jsonl"],
-        "record_count": record_count,
-        "parse_error_count": len(parse_errors),
-        "duplicate_record_groups": report["duplicate_record_groups"],
-        "candidate_label_fields": report["candidate_label_fields"],
-        "candidate_split_fields": report["candidate_split_fields"],
-        "candidate_lineage_fields": report["candidate_lineage_fields"],
+        "record_count": report["record_count"],
+        "label_counts": report["label_counts"],
+        "split_counts": report["split_counts"],
+        "label_by_split": report["label_by_split"],
+        "lineage_count": report["lineage_count"],
+        "lineage_size_distribution": report["lineage_size_distribution"],
+        "lineage_counts_by_split": report["lineage_counts_by_split"],
+        "cross_split_lineage_count": report["cross_split_lineage_count"],
+        "evidence_debt_counts": report["evidence_debt_counts"],
+        "reason_code_counts": report["reason_code_counts"],
+        "structural_checks": report["structural_checks"],
         "schema_files": schema_summaries,
         "semantic_labels_approved": False,
     }, indent=2, ensure_ascii=False))
