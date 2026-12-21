@@ -159,3 +159,12 @@ Priority findings are documented in [NEVD_v0.2_semantic_profile_report.md](./NEV
 - All 500 INDETERMINATE records have `claim.expected` null/absent in the observed profile. Null semantics remain unratified.
 
 These are review signals, not proven mislabels. Gate B remains **OPEN** pending source-evidence review and independent human adjudication.
+
+
+### 12.1 Potential target leakage — priority finding
+
+The semantic profile shows that `claim.expected` maps exactly to the three classes in the sample: VALID=true, INVALID=false, INDETERMINATE=null/absent. It also shows `change_event.changed` is false for all 500 VALID records and true for all 500 INVALID records (INDETERMINATE is mixed: 450 false, 50 true).
+
+These fields are therefore **potential target-leakage features** if included in model inputs. This is not yet proof of leakage in a particular benchmark task because their intended role (input, target-side annotation, or metadata) has not been ratified. Before benchmark use, the dataset needs an explicit feature/target/metadata partition and a leakage rerun with target-side fields excluded from model inputs.
+
+See the expanded [semantic profile report](./NEVD_v0.2_semantic_profile_report.md). Gate E remains **OPEN**.
