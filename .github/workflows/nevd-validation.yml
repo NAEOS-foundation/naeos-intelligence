@@ -6,6 +6,7 @@ on:
       - "datasets/nevd/**"
       - "scripts/nevd_audit_inventory.py"
       - "scripts/nevd_deep_inventory.py"
+      - "scripts/nevd_validate_schema_proposal.py"
       - ".github/workflows/nevd-validation.yml"
   push:
     branches: [main]
@@ -112,6 +113,18 @@ jobs:
           set -euo pipefail
           python3 scripts/nevd_deep_inventory.py --root "$EXTRACT_DIR" --output "${RUNNER_TEMP}/nevd-deep-inventory.json" 2>&1 | tee -a "${RUNNER_TEMP}/nevd-validation.log"
 
+      - name: Validate all records against non-normative v0.3 observed-shape proposal
+        shell: bash
+        env:
+          EXTRACT_DIR: ${{ steps.extract.outputs.extract_dir }}
+        run: |
+          set -euo pipefail
+          python3 scripts/nevd_validate_schema_proposal.py \\
+            --root "$EXTRACT_DIR" \\
+            --schema datasets/nevd/NEVD_v0.3_record.schema.proposal.json \\
+            --output "${RUNNER_TEMP}/nevd-v0.3-schema-proposal-validation.json" \\
+            2>&1 | tee -a "${RUNNER_TEMP}/nevd-validation.log"
+
       - name: Publish validation log and inventory
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -121,5 +134,6 @@ jobs:
             ${{ runner.temp }}/nevd-validation.log
             ${{ runner.temp }}/nevd-audit-inventory.json
             ${{ runner.temp }}/nevd-deep-inventory.json
+            ${{ runner.temp }}/nevd-v0.3-schema-proposal-validation.json
           if-no-files-found: warn
           retention-days: 14
