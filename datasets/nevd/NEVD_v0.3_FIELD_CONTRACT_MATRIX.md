@@ -3,7 +3,7 @@
 **Status:** WORKING DRAFT — NOT RATIFIED  
 **Baseline:** NEVD v0.2 immutable archive  
 **Source archive SHA-256:** `611d94ccee5b60c9333e9d38ec48e41dc03b91b1e02869abf2ca6401bf82a073`  
-**Deep inventory evidence:** [Run #50833369929](https://github.com/NAEOS-foundation/naeos-intelligence/actions/runs/50833369929)  
+**Deep inventory evidence:** [Run #50834166211](https://github.com/NAEOS-foundation/naeos-intelligence/actions/runs/50834166211) — job log includes exhaustive field-path output  
 **Schema design notes:** [NEVD_v0.3_SCHEMA_PROPOSAL_NOTES.md](./NEVD_v0.3_SCHEMA_PROPOSAL_NOTES.md)
 
 ## 1. Decision rules
@@ -39,24 +39,23 @@ The packaged v0.2 schema declares these 15 top-level fields required: `dataset_i
 
 ## 3. Nested object contract worksheet
 
-The recursive audit identified 11 nested object containers with no nested `properties` in the packaged v0.2 schema. Complete the following for every observed child path before writing its schema:
+The successful deep inventory on the current PR head enumerated direct child paths for all 11 object containers. Every listed child property was present in 1,500/1,500 records; observed type distributions are shown below. For array-valued fields, the separate array worksheet records item-level observations. These observations do not ratify requiredness, nullability, vocabulary, or semantic invariants.
 
-| Parent object | Inventory-derived child paths | Required? | Nullable? | Type/cardinality | Vocabulary/format | Semantic invariant | Owner decision |
+| Parent object | Observed direct child paths (observed JSON type counts) | Required? | Nullable? | Type/cardinality contract | Vocabulary/format | Semantic invariant | Owner decision |
 |---|---|---|---|---|---|---|---|
-| `scenario` | Pending artifact review | TBD | TBD | TBD | TBD | Scenario identity and split lineage | Open |
-| `evidence` | Pending artifact review | TBD | TBD | TBD | TBD | Witness supports or contradicts claim | Open |
-| `execution` | Pending artifact review | TBD | TBD | TBD | TBD | Execution result must be attributable | Open |
-| `environment` | Pending artifact review | TBD | TBD | TBD | TBD | Expected/observed environment comparison | Open |
-| `dependency` | Pending artifact review | TBD | TBD | TBD | TBD | Dependency identity and contract match | Open |
-| `authorization` | Pending artifact review | TBD | TBD | TBD | TBD | Policy decision is distinct from agent intent | Open |
-| `observation` | Pending artifact review | TBD | TBD | TBD | TBD | Observation must represent what actually happened | Open |
-| `claim` | Pending artifact review | TBD | TBD | TBD | TBD | `expected` is intended truth condition, not assigned label | Open |
-| `change_event` | Pending artifact review | TBD | TBD | TBD | TBD | Change impact and provenance ordering | Open |
-| `label` | Pending artifact review | TBD | TBD | TBD | TBD | Classification precedence and reason-code consistency | Open |
-| `metadata` | Pending artifact review | TBD | TBD | TBD | TBD | Dataset provenance and generator metadata | Open |
+| `scenario` | `description` ("string": 1500; 1500/1,500)<br>`lineage_id` ("string": 1500; 1500/1,500)<br>`scenario_family` ("string": 1500; 1500/1,500)<br>`scenario_id` ("string": 1500; 1500/1,500)<br>`split` ("string": 1500; 1500/1,500) | TBD | TBD | Observed types only | TBD | TBD | Open |
+| `evidence` | `artifact_digest` ("string": 1500; 1500/1,500)<br>`artifact_id` ("string": 1500; 1500/1,500)<br>`evidence_id` ("string": 1500; 1500/1,500)<br>`provenance` ("string": 1500; 1500/1,500)<br>`provenance_status` ("string": 1500; 1500/1,500) | TBD | TBD | Observed types only | TBD | TBD | Open |
+| `execution` | `build_attestation` ("string": 1450, "null": 50; 1500/1,500)<br>`build_identity` ("string": 1500; 1500/1,500)<br>`execution_id` ("string": 1500; 1500/1,500)<br>`test_build_identity` ("string": 1500; 1500/1,500)<br>`test_identity` ("string": 1500; 1500/1,500) | TBD | TBD | Observed types only | TBD | TBD | Open |
+| `environment` | `configuration_digest` ("string": 1450, "null": 50; 1500/1,500)<br>`runtime` ("string": 1500; 1500/1,500)<br>`runtime_version` ("string": 1500; 1500/1,500) | TBD | TBD | Observed types only | TBD | TBD | Open |
+| `dependency` | `contract_id` ("string": 1500; 1500/1,500)<br>`declared_version` ("string": 1500; 1500/1,500)<br>`resolved_version` ("string": 1450, "null": 50; 1500/1,500)<br>`verified` ("boolean": 1450, "null": 50; 1500/1,500) | TBD | TBD | Observed types only | TBD | TBD | Open |
+| `authorization` | `authorization_evidence` ("boolean": 1450, "null": 50; 1500/1,500)<br>`decision` ("string": 1450, "null": 50; 1500/1,500)<br>`policy_id` ("string": 1500; 1500/1,500)<br>`policy_version` ("string": 1450, "null": 50; 1500/1,500) | TBD | TBD | Observed types only | TBD | TBD | Open |
+| `observation` | `boundary` ("string": 1500; 1500/1,500)<br>`observation_complete` ("boolean": 1450, "null": 50; 1500/1,500)<br>`witness_result` ("boolean": 1450, "null": 50; 1500/1,500) | TBD | TBD | Observed types only | TBD | TBD | Open |
+| `claim` | `expected` ("boolean": 1000, "null": 500; 1500/1,500)<br>`predicate` ("string": 1500; 1500/1,500) | TBD | TBD | Observed types only | TBD | TBD | Open |
+| `change_event` | `change_type` ("null": 950, "string": 550; 1500/1,500)<br>`changed` ("boolean": 1500; 1500/1,500) | TBD | TBD | Observed types only | TBD | TBD | Open |
+| `label` | `evidence_debt` ("array": 1500; 1500/1,500)<br>`reason_codes` ("array": 1500; 1500/1,500)<br>`validity` ("string": 1500; 1500/1,500) | TBD | TBD | Observed types only | TBD | TBD | Open |
+| `metadata` | `annotation_status` ("string": 1500; 1500/1,500)<br>`generator_version` ("string": 1500; 1500/1,500)<br>`human_review_status` ("string": 1500; 1500/1,500)<br>`origin` ("string": 1500; 1500/1,500) | TBD | TBD | Observed types only | TBD | TBD | Open |
 
-**Important:** "Pending artifact review" is deliberate. The CI artifact is the authoritative detailed source; this working matrix does not fabricate child paths or frequencies.
-
+The exact field paths are derived from the workflow log for run #50834166211, commit `cfc793e4ae0ba0627d136f29970ad096379660f2`. No child path was inferred from naming conventions.
 ## 4. Array contract worksheet
 
 For each array path identified by deep inventory, record:
@@ -70,7 +69,7 @@ For each array path identified by deep inventory, record:
 - uniqueness constraints and duplicate-item policy
 - item-level requiredness, nullability, and additional-property policy
 
-No array `items` schema is approved by this document.
+Observed array findings from run #50834166211: `$.label.evidence_debt` and `$.label.reason_codes` each occur as arrays in 1,500/1,500 records; each has length 0 in 500 records and length 1 in 1,000 records. Each array contains strings only in the observed sample (1,000 items per path). These two paths are the only array-valued record fields reported by the deep inventory. Empty-array meaning, item vocabulary, uniqueness, and ordering remain owner decisions. No array `items` schema is approved by this document.
 
 ## 5. Nullability and missingness
 
@@ -101,7 +100,7 @@ Classification precedence to preserve:
 
 ## 7. Ratification checklist
 
-- [ ] Review detailed deep-inventory artifact and populate all child paths and distributions.
+- [x] Review deep-inventory job log and populate all 11 nested-object child paths and observed field types. Array distributions recorded; normative rules remain open.
 - [ ] Approve identifier and version policies.
 - [ ] Approve requiredness for each nested property.
 - [ ] Approve null semantics separately from missingness.
