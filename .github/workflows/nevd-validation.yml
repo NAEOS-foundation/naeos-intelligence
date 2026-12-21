@@ -119,10 +119,10 @@ jobs:
           EXTRACT_DIR: ${{ steps.extract.outputs.extract_dir }}
         run: |
           set -euo pipefail
-          python3 scripts/nevd_validate_schema_proposal.py \\
-            --root "$EXTRACT_DIR" \\
-            --schema datasets/nevd/NEVD_v0.3_record.schema.proposal.json \\
-            --output "${RUNNER_TEMP}/nevd-v0.3-schema-proposal-validation.json" \\
+          python3 scripts/nevd_validate_schema_proposal.py \
+            --root "$EXTRACT_DIR" \
+            --schema datasets/nevd/NEVD_v0.3_record.schema.proposal.json \
+            --output "${RUNNER_TEMP}/nevd-v0.3-schema-proposal-validation.json" \
             2>&1 | tee -a "${RUNNER_TEMP}/nevd-validation.log"
 
       - name: Publish validation log and inventory
