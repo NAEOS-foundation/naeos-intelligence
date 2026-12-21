@@ -1,6 +1,7 @@
-# NEVD v0.3 — Temporal Provenance Manifest Contract Ratification Proposal
+# NEVD v0.3 — Temporal Provenance Manifest Contract Ratification
 
-**Status:** PROPOSAL — owner ratification required  
+**Status:** OWNER-RATIFIED DESIGN BASELINE  
+**Ratification:** Owner approval in project conversation on 2026-12-22  
 **Scope:** Manifest structure and validator contract; no operational records  
 **Bound source archive SHA-256:** 611d94ccee5b60c9333e9d38ec48e41dc03b91b1e02869abf2ca6401bf82a073
 
@@ -16,9 +17,9 @@ This proposal does not reopen the following decisions:
 6. Point-estimate equality t == c is CUTOFF_EQUALITY_UNRESOLVED and cannot be promoted by ordering metadata. Upper-bound equality t + u == c is PRE_CUTOFF only when t < c and all baseline checks pass.
 7. No v0.2 data/labels/splits are changed; no model input is approved (0/55).
 
-## 2. Proposed manifest unit and identity
+## 2. Ratified manifest unit and identity
 
-**Proposal:** one JSONL entry per source record and JSON Pointer. Each line is one immutable assertion about one exact source value.
+**Ratified:** one JSONL entry per source record and JSON Pointer. Each line is one immutable assertion about one exact source value.
 
 The logical uniqueness key is:
 - source_archive_sha256
@@ -29,9 +30,9 @@ The assertion identity is a separate UUID manifest_entry_id. Corrections append 
 
 An active assertion is the latest valid non-superseded assertion in a linear supersession chain. Branching supersession, cycles, missing predecessors, and ambiguous active entries are validation errors.
 
-## 3. Proposed field contract
+## 3. Ratified field contract
 
-| Field | Required | Proposed type / rule |
+| Field | Required | Ratified type / rule |
 |---|---:|---|
 | manifest_entry_id | Yes | UUID string; immutable assertion identity |
 | manifest_version | Yes | Exact contract version string, initially 1.0.0 |
@@ -56,9 +57,9 @@ An active assertion is the latest valid non-superseded assertion in a linear sup
 | supersedes_entry_id | Yes | UUID or null |
 | integrity | Yes | Object containing algorithm sha-256 and digest |
 
-Null is explicit and distinct from omitted properties. Every property above is required in the proposed schema; nullable values represent known absence or unavailable evidence.
+Null is explicit and distinct from omitted properties. Every property above is required in the schema contract; nullable values represent known absence or unavailable evidence.
 
-## 4. Proposed conditional invariants
+## 4. Ratified conditional invariants
 
 - VERIFIED requires available_at_utc, a defensible uncertainty object, clock_evidence_ref, at least one evidence_refs item, producer identity, and field_contract_ref.
 - Any non-VERIFIED status is ineligible for temporal feature consideration.
@@ -70,7 +71,7 @@ Null is explicit and distinct from omitted properties. Every property above is r
 - Manifest integrity is SHA-256 over a canonical entry payload excluding the complete integrity object. The digest scope and canonicalization method must be ratified in Section 6.
 - Evidence references must not contain credentials, private keys, access tokens, or secret query parameters.
 
-## 5. Proposed eligibility algorithm
+## 5. Ratified eligibility algorithm
 
 A VERIFIED assertion is only a candidate for task-specific review if:
 1. archive digest, record ID, and JSON Pointer resolve uniquely;
@@ -84,27 +85,27 @@ A VERIFIED assertion is only a candidate for task-specific review if:
 
 Passing these checks does not approve a model input. Field-level owner approval remains separate.
 
-## 6. Decisions requested from owner
+## 6. Ratified decisions A–H
 
-Please approve, reject, or amend each item:
+Owner ratifies the following design decisions:
 
-**A. Entry cardinality:** one entry per source record + JSON Pointer.
+**A. Entry cardinality — RATIFIED:** one entry per source record + JSON Pointer.
 
-**B. Required fields:** use the required-field contract in Section 3, with conditional requirements for VERIFIED.
+**B. Required fields — RATIFIED:** use the required-field contract in Section 3, with conditional requirements for VERIFIED.
 
-**C. Status vocabulary:** VERIFIED, UNVERIFIED, CONFLICTING, MISSING, REJECTED, with meanings in Section 4.
+**C. Status vocabulary — RATIFIED:** VERIFIED, UNVERIFIED, CONFLICTING, MISSING, REJECTED, with meanings in Section 4.
 
-**D. Correction model:** append-only supersession with one linear chain; no in-place edits/deletions.
+**D. Correction model — RATIFIED:** append-only supersession with one linear chain; no in-place edits/deletions.
 
-**E. Canonicalization:** RFC 8785 JSON Canonicalization Scheme for entry payload and source-value digest where supported. SHA-256 digest excludes the complete integrity object from the canonical payload. This is a proposal; the earlier SHA-256 ratification did not by itself ratify RFC 8785 or digest scope.
+**E. Canonicalization — RATIFIED:** RFC 8785 JSON Canonicalization Scheme for entry payload and source-value digest where supported. SHA-256 digest excludes the complete integrity object from the canonical payload. RFC 8785 and the stated digest scope are ratified here in addition to the earlier SHA-256 algorithm baseline.
 
-**F. Manifest serialization:** UTF-8 JSON Lines, one JSON object per line, LF line endings, no blank lines, deterministic ordering by source archive digest, record ID, JSON Pointer, then manifest entry ID for snapshot generation. This does not replace per-entry integrity.
+**F. Manifest serialization — RATIFIED:** UTF-8 JSON Lines, one JSON object per line, LF line endings, no blank lines, deterministic ordering by source archive digest, record ID, JSON Pointer, then manifest entry ID for snapshot generation. This does not replace per-entry integrity.
 
-**G. Evidence references and retention:** stable access-controlled references; immutable/tamper-evident evidence storage; retention period and access policy to be decided by owner before operational use.
+**G. Evidence references and retention — RATIFIED:** stable access-controlled references; immutable/tamper-evident evidence storage; retention period and access policy to be decided by owner before operational use.
 
-**H. Validator boundary:** implement a deterministic validator only after the schema and decisions A–G are ratified. Initial tests use clearly synthetic fixtures only.
+**H. Validator boundary — RATIFIED:** implement a deterministic validator only after the schema and decisions A–G are ratified. Initial tests use clearly synthetic fixtures only.
 
-## 7. Validator error vocabulary proposal
+## 7. Validator error vocabulary baseline
 
 - INVALID_JSON
 - DUPLICATE_MANIFEST_ENTRY_ID
@@ -138,4 +139,8 @@ Error codes are diagnostic identifiers, not proof that the validator can indepen
 
 This proposal does not create manifest entries, timestamps, or clock evidence. It does not select numeric uncertainty maxima, approve any model input, modify v0.2 records/labels/splits, approve benchmark release, or authorize PR merge.
 
-**Current status:** proposed contract only. No operational provenance entries exist. Model-input allowlist remains 0/55.
+**Current status:** A–H design decisions ratified. The JSON Schema file remains a mechanically reviewable schema candidate until schema conformance checks and synthetic fixtures pass. No operational provenance entries exist. Model-input allowlist remains 0/55.
+
+## 9. Implementation gate
+
+Ratification approves the design contract, not operational deployment. Before implementation is treated as conformant, the schema representation must be checked against the ratified field/nullability rules, timestamp regex and format behavior, RFC 8785 canonicalization vectors, digest exclusion scope, JSON Pointer resolution, and supersession invariants. Synthetic fixtures only. No live manifest entries may be created without real, retained source evidence.
