@@ -179,10 +179,12 @@ def main() -> int:
             split_lineage_counts[split] += 1
 
     schema_summaries = []
+    underspecified_schema_objects: list[str] = []
     for schema_path in schema_files:
         try:
             schema = json.loads(schema_path.read_text(encoding="utf-8"))
-            properties = schema.get("properties", {}) if isinstance(schema, dict) else {}\n            underspecified_schema_objects.extend(collect_underspecified_objects(schema))
+            properties = schema.get("properties", {}) if isinstance(schema, dict) else {}
+            underspecified_schema_objects.extend(collect_underspecified_objects(schema))
             schema_summaries.append({
                 "path": str(schema_path.relative_to(root)),
                 "top_level_keys": sorted(schema.keys()) if isinstance(schema, dict) else [],
@@ -234,7 +236,9 @@ def main() -> int:
             {"path": path, "present_records": count, "types": dict(type_counts[path])}
             for path, count in sorted(field_counts.items())
         ],
-        "schema_files": schema_summaries,\n        "underspecified_schema_object_count": len(underspecified_schema_objects),\n        "underspecified_schema_objects": underspecified_schema_objects,
+        "schema_files": schema_summaries,
+        "underspecified_schema_object_count": len(underspecified_schema_objects),
+        "underspecified_schema_objects": underspecified_schema_objects,
         "limitations": [
             "A passing split check uses scenario.scenario_id as the lineage key; confirm this is the intended leakage-control unit.",
             "Balanced labels and clean parsing do not prove semantic correctness or evidence sufficiency.",
