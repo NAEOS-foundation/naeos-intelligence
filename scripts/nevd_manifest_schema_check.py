@@ -100,6 +100,9 @@ def check(value: Any, schema: dict[str, Any], root: dict[str, Any], path: str = 
         if isinstance(schema.get("items"), dict):
             for i, item in enumerate(value):
                 errors.extend(check(item, schema["items"], root, f"{path}[{i}]"))
+    if "allOf" in schema:
+        for index, option in enumerate(schema["allOf"]):
+            errors.extend(check(value, option, root, f"{path}.allOf[{index}]"))
     if "anyOf" in schema:
         if not any(not check(value, option, root, path) for option in schema["anyOf"]):
             errors.append(f"{path}: anyOf failed")
@@ -152,6 +155,10 @@ def self_test(schema: dict[str, Any]) -> dict[str, Any]:
         ("malformed_source_value_digest", {**base, "source_value_sha256": "xyz"}, False),
         ("malformed_timestamp_precision", {**base, "captured_at_utc": "2026-12-22T12:00:00Z"}, False),
         ("verified_unknown_producer", {**base, "producer": {"producer_id": "unknown", "producer_type": "UNKNOWN"}}, False),
+        ("verified_without_availability_time", {**base, "available_at_utc": None}, False),
+        ("verified_without_clock_evidence", {**base, "clock_evidence_ref": None}, False),
+        ("verified_without_uncertainty", {**base, "uncertainty": None}, False),
+        ("verified_incomplete_uncertainty", {**base, "uncertainty": {"absolute_bound": 0.001}}, False),
         ("verified_without_evidence", {**base, "evidence_refs": []}, False),
         ("invalid_uuid", {**base, "manifest_entry_id": "not-a-uuid"}, False),
         ("root_json_pointer", {**base, "source_json_pointer": ""}, False),
