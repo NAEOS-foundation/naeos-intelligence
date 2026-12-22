@@ -117,7 +117,7 @@ This CI result is limited to the stated synthetic and read-only workflow scope. 
 - A 1,200-entry linear chain validates without recursion.
 - Existing fixtures continue to cover missing targets, self/two-entry cycles, branching, cross-key edges, duplicate IDs, disconnected chains, and independent source keys.
 
-The P4 patch is recorded at commit `98616553661454b076beb127db6ad82438e4bab6`. CI evidence for this commit is pending at the time of this report update. The review does not claim external independence, operational-manifest validation, or provenance authenticity.
+The P4 patch is recorded at commit `98616553661454b076beb127db6ad82438e4bab6`. Dedicated NEVD Dataset Validation run [#51008820343](https://github.com/NAEOS-foundation/naeos-intelligence/actions/runs/51008820343) completed successfully on documentation-updated head `97e7da1689ae06eb559edb3d4c954ffb340b1607`; logs show 12/12 supersession graph fixtures passed, including the 1,200-entry chain and malformed-key regression. The review does not claim external independence, operational-manifest validation, or provenance authenticity.
 
 ### Residual boundaries
 
@@ -125,3 +125,14 @@ The P4 patch is recorded at commit `98616553661454b076beb127db6ad82438e4bab6`. C
 - Callers must still perform Draft 2020-12 schema validation before treating entries as structurally conformant.
 - Duplicate IDs are reported as invalid; no attempt is made to choose a canonical duplicate.
 - No real manifest entries, timestamps, clock evidence, or source-data modifications were created.
+
+
+### CI evidence — P4 regressions
+
+- Workflow: [NEVD Dataset Validation run #51008820343](https://github.com/NAEOS-foundation/naeos-intelligence/actions/runs/51008820343).
+- Head commit: `97e7da1689ae06eb559edb3d4c954ffb340b1607`.
+- Result: `completed / success`.
+- Draft 2020-12 schema fixtures: 20/20 passed.
+- Supersession graph fixtures: 12/12 passed.
+- Regression evidence includes the malformed logical-source-key rejection and 1,200-entry linear chain.
+- This is dedicated dataset-validation CI evidence. General Go CI runs for this head were still in progress when inspected; no all-checks-green claim is made here.
