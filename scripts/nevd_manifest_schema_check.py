@@ -119,7 +119,9 @@ def run_jcs_self_test() -> dict[str, Any]:
     tampered_ok, tampered_error = verify_entry_integrity(tampered)
 
     integrity_mutation = copy.deepcopy(valid_entry)
-    integrity_mutation["integrity"] = {"algorithm": "sha-256", "digest": "0" * 64}
+    # Mutate a member inside the integrity object while preserving the digest.
+    # The complete object is excluded from the entry-digest payload by contract.
+    integrity_mutation["integrity"]["fixture_annotation"] = "outside-digest-scope"
     excluded_ok, excluded_error = verify_entry_integrity(integrity_mutation)
 
     results.extend([
