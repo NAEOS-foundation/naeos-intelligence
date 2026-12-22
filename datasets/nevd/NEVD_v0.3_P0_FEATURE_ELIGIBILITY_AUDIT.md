@@ -12,12 +12,12 @@ All 55 observed normalized paths were reviewed against the ratified temporary pr
 
 | Disposition | Count | Meaning |
 |---|---:|---|
-| EXCLUDE — target, proxy, identifier, metadata, evaluation, or label-side | 22 | Not eligible as model predictors for this benchmark task |
-| HOLD — containers or unresolved candidate/high-risk fields | 33 | Blocked pending field-level semantic, temporal, provenance, and leakage evidence |
+| EXCLUDE — target, proxy, identifier, metadata, evaluation, or label-side | 23 | Not eligible as model predictors for this benchmark task |
+| HOLD — containers or unresolved candidate/high-risk fields | 32 | Blocked pending field-level semantic, temporal, provenance, and leakage evidence |
 | APPROVED model inputs | 0 | No field currently meets the approval standard |
 | **Total reviewed** | **55** | Complete observed-path coverage |
 
-The 33 HOLD paths comprise 9 parent containers and 24 nested candidate/high-risk leaf paths. Parent containers must never be passed wholesale to the model; review applies to their individual child fields.
+The 32 HOLD paths comprise 9 parent containers and 23 nested candidate/high-risk leaf paths. Parent containers must never be passed wholesale to the model; review applies to their individual child fields.
 
 ## 2. Hard exclusions
 
@@ -49,7 +49,7 @@ A candidate label in an earlier proposal is not approval. Correlation, predictiv
 ## 4. Required next work
 
 1. Resolve the 9 container paths by reviewing child fields only; no container flattening.
-2. Prioritize 24 nested HOLD paths by temporal and semantic risk.
+2. Prioritize 23 nested HOLD paths by temporal and semantic risk.
 3. Build a feature contract for each candidate that survives review.
 4. Implement a projection builder only after an explicit allowlist is ratified.
 5. Add automated denylist/leakage tests before generating any model-input projection.
