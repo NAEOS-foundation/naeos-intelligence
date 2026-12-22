@@ -46,3 +46,17 @@ JSON Schema cannot establish the following and they must be tested by determinis
 **Benchmark release / PR merge:** not approved by this review.
 
 The `.proposal.json` filename is retained for continuity; this review does not convert schema validation into operational deployment approval.
+
+
+## 5. Validator implementation correction — 2026-12-22
+
+A follow-up review of the synthetic checker found that its initial implementation did not evaluate the JSON Schema `allOf` keyword. Because the VERIFIED requirements are expressed under root-level `allOf`, the earlier self-test could not establish those conditional constraints even when individual fixtures appeared to pass.
+
+Correction committed in `0aad9730921ccb3ae0fe74ae713c7a32bcf001cc`:
+
+- Implement deterministic evaluation of `allOf` branches.
+- Add negative synthetic fixtures for VERIFIED entries missing `available_at_utc`, `clock_evidence_ref`, or `uncertainty`.
+- Add a negative fixture for an incomplete uncertainty object.
+- Retain the existing negative fixture for UNKNOWN producer and empty evidence references.
+
+**Verification status:** no GitHub Actions workflow runs or commit status checks were returned for this commit at inspection time. Therefore the correction is committed but not yet CI-verified. The synthetic checker remains bounded to the schema keywords implemented in this script; it is not a general-purpose Draft 2020-12 validator and must not be represented as full JSON Schema conformance.
