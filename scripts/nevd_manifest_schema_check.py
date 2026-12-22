@@ -92,7 +92,7 @@ def run_jcs_self_test() -> dict[str, Any]:
         (
             "utf8_unicode_values",
             {"z": "☃", "a": "é"},
-            b'{"a":"é","z":"☃"}',
+            '{"a":"é","z":"☃"}'.encode("utf-8"),
             "0fcf4c0109471d0accfecedf4dc423dea7bf35e94388293cba07dc89e2a481f6",
         ),
     ]
