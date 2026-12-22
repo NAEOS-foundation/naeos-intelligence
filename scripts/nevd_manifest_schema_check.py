@@ -137,6 +137,159 @@ def run_self_test(validator: Draft202012Validator) -> dict[str, Any]:
     }
 
 
+
+def logical_source_key(entry: dict[str, Any]) -> tuple[str, str, str]:
+    return (
+        entry["source_archive_sha256"],
+        entry["source_record_id"],
+        entry["source_json_pointer"],
+    )
+
+
+def validate_supersession_graph(entries: list[dict[str, Any]]) -> list[str]:
+    """Validate append-only linear supersession chains across synthetic entries."""
+    errors: list[str] = []
+    by_id: dict[str, dict[str, Any]] = {}
+    for index, entry in enumerate(entries):
+        entry_id = entry.get("manifest_entry_id")
+        if not isinstance(entry_id, str) or not entry_id:
+            errors.append(f"entry[{index}]: missing/invalid manifest_entry_id")
+            continue
+        if entry_id in by_id:
+            errors.append(f"duplicate manifest_entry_id: {entry_id}")
+        else:
+            by_id[entry_id] = entry
+
+    successors: dict[str, list[str]] = {entry_id: [] for entry_id in by_id}
+    for entry_id, entry in by_id.items():
+        predecessor = entry.get("supersedes_entry_id")
+        if predecessor is None:
+            continue
+        if not isinstance(predecessor, str) or predecessor not in by_id:
+            errors.append(f"{entry_id}: supersession target missing: {predecessor}")
+            continue
+        if predecessor == entry_id:
+            errors.append(f"{entry_id}: self-cycle is prohibited")
+            continue
+        if logical_source_key(entry) != logical_source_key(by_id[predecessor]):
+            errors.append(f"{entry_id}: supersession crosses logical source key")
+            continue
+        successors[predecessor].append(entry_id)
+
+    for predecessor, children in successors.items():
+        if len(children) > 1:
+            errors.append(
+                f"{predecessor}: branching supersession has {len(children)} successors"
+            )
+
+    # Detect cycles by following the single-successor relation. Branching is
+    # already reported above; checking every node also catches disconnected cycles.
+    state: dict[str, int] = {}
+    def visit(node: str) -> None:
+        if state.get(node) == 1:
+            errors.append(f"supersession cycle detected at {node}")
+            return
+        if state.get(node) == 2:
+            return
+        state[node] = 1
+        children = successors.get(node, [])
+        if len(children) == 1:
+            visit(children[0])
+        state[node] = 2
+
+    for entry_id in by_id:
+        if state.get(entry_id, 0) == 0:
+            visit(entry_id)
+
+    grouped: dict[tuple[str, str, str], list[str]] = {}
+    for entry_id, entry in by_id.items():
+        try:
+            key = logical_source_key(entry)
+        except (KeyError, TypeError):
+            errors.append(f"{entry_id}: missing logical source key fields")
+            continue
+        grouped.setdefault(key, []).append(entry_id)
+
+    for key, ids in grouped.items():
+        roots = [entry_id for entry_id in ids if by_id[entry_id].get("supersedes_entry_id") is None]
+        heads = [entry_id for entry_id in ids if len(successors.get(entry_id, [])) == 0]
+        if len(roots) != 1:
+            errors.append(f"logical source {key}: expected one chain root, found {len(roots)}")
+        if len(heads) != 1:
+            errors.append(f"logical source {key}: expected one active head, found {len(heads)}")
+
+        # A single root/head alone is insufficient if malformed edges disconnected
+        # or cycles exist; require every entry to be reachable from the root.
+        if len(roots) == 1:
+            reached: set[str] = set()
+            stack = [roots[0]]
+            while stack:
+                node = stack.pop()
+                if node in reached:
+                    continue
+                reached.add(node)
+                stack.extend(successors.get(node, []))
+            if set(ids) != reached:
+                errors.append(f"logical source {key}: supersession chain is disconnected")
+
+    return sorted(set(errors))
+
+
+def run_supersession_self_test() -> dict[str, Any]:
+    base = synthetic_entry()
+    def entry(entry_id: str, supersedes: str | None = None, record_id: str | None = None) -> dict[str, Any]:
+        item = copy.deepcopy(base)
+        item["manifest_entry_id"] = entry_id
+        item["supersedes_entry_id"] = supersedes
+        if record_id is not None:
+            item["source_record_id"] = record_id
+        return item
+
+    a = "123e4567-e89b-42d3-a456-426614174001"
+    b = "123e4567-e89b-42d3-a456-426614174002"
+    c = "123e4567-e89b-42d3-a456-426614174003"
+    d = "123e4567-e89b-42d3-a456-426614174004"
+    cases: list[tuple[str, list[dict[str, Any]], bool]] = [
+        ("single_entry_root_and_active_head", [entry(a)], True),
+        ("valid_linear_supersession_chain", [entry(a), entry(b, a), entry(c, b)], True),
+        ("missing_supersession_target", [entry(b, a)], False),
+        ("self_supersession_cycle", [entry(a, a)], False),
+        ("two_entry_cycle", [entry(a, b), entry(b, a)], False),
+        ("branching_supersession", [entry(a), entry(b, a), entry(c, a)], False),
+        ("cross_logical_source_supersession", [entry(a), entry(b, a, "different-record")], False),
+        ("duplicate_entry_id", [entry(a), entry(a)], False),
+        ("disconnected_chains_same_source", [entry(a), entry(b, None), entry(c, a)], False),
+        ("two_independent_source_keys", [entry(a), entry(b, None, "record-002")], True),
+    ]
+    results = []
+    for name, fixtures, expected_valid in cases:
+        errors = validate_supersession_graph(fixtures)
+        actual_valid = not errors
+        results.append({
+            "case": name,
+            "expected_valid": expected_valid,
+            "actual_valid": actual_valid,
+            "passed": actual_valid == expected_valid,
+            "errors": errors,
+        })
+    return {
+        "fixture_type": "synthetic_only",
+        "invariants": [
+            "unique manifest_entry_id",
+            "supersession target exists",
+            "no self-reference or cycles",
+            "same logical source key across a supersession edge",
+            "at most one successor per entry",
+            "exactly one root and one active head per logical source key",
+            "all entries for a logical source key form one connected chain",
+        ],
+        "case_count": len(results),
+        "passed_count": sum(item["passed"] for item in results),
+        "failed_count": sum(not item["passed"] for item in results),
+        "passed": all(item["passed"] for item in results),
+        "results": results,
+    }
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--schema", type=pathlib.Path, required=True)
@@ -157,7 +310,7 @@ def main() -> int:
         validator = make_validator(schema)
         if args.self_test:
             report["self_test"] = run_self_test(validator)
-            status = 0 if report["self_test"]["passed"] else 1
+            report["supersession_self_test"] = run_supersession_self_test()\n            status = 0 if report["self_test"]["passed"] and report["supersession_self_test"]["passed"] else 1
         else:
             if args.input is None:
                 parser.error("--input is required unless --self-test is used")
