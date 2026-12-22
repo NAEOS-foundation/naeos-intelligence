@@ -3,7 +3,7 @@
   "$id": "https://naeos.dev/schemas/nevd/v0.3/temporal-provenance-manifest-entry.proposal.schema.json",
   "title": "NEVD v0.3 Temporal Provenance Manifest Entry",
   "description": "Schema candidate representing the owner-ratified NEVD v0.3 temporal provenance manifest design. Not operational until schema conformance checks and synthetic fixtures pass.",
-  "$comment": "The design contract is owner-ratified. This schema representation still requires mechanical conformance review. Cross-entry supersession, source archive resolution, digest verification, and trusted-clock evidence require validator logic. UUID syntax and lowercase SHA-256 syntax are constrained with patterns because JSON Schema format support may be annotation-only. The validator must additionally assert UUID/date-time semantic validity, RFC 8785 canonicalization, source resolution, evidence safety, digest correctness, and cross-entry invariants.",
+  "$comment": "The design contract is owner-ratified. This schema is a structural representation. The synthetic validator additionally tests RFC 8785 canonicalization and SHA-256 entry integrity over the payload excluding the complete integrity object. Source archive resolution, source-value digest comparison against a resolved pointer, external evidence authenticity/safety, trusted-clock verification, and operational manifest validation remain unimplemented and unauthorized.",
   "type": "object",
   "additionalProperties": false,
   "required": [
