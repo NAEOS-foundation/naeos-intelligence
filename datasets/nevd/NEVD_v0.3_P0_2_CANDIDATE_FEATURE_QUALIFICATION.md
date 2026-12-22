@@ -7,16 +7,16 @@
 
 ## 1. Executive result
 
-All 24 nested HOLD candidate/high-risk leaf paths were triaged. This is a desk qualification based on the existing field inventory, semantic profile and ratified prediction-time policy. It is not a new record-level provenance verification.
+All 23 nested HOLD candidate/high-risk leaf paths enumerated in the detailed register were triaged. The earlier count of 24 was an arithmetic error. This is a desk qualification based on the existing field inventory, semantic profile and ratified prediction-time policy. It is not a new record-level provenance verification.
 
 | Preliminary tier | Fields | Disposition |
 |---|---:|---|
-| Tier A — evidence candidates with a plausible pre-decision role | 13 | HOLD — require source/time/semantic proof |
+| Tier A — evidence candidates with a plausible pre-decision role | 12 | HOLD — require source/time/semantic proof |
 | Tier B — decision, verification, or observation outcomes | 8 | HOLD — elevated outcome-leakage risk |
 | Tier C — free-text or scenario/event descriptors | 3 | HOLD — high shortcut/target-encoding risk |
-| **Total** | **24** | **0 approved** |
+| **Total** | **23** | **0 approved** |
 
-No candidate is promoted. The existing archive inventory does not establish a per-field `available_at_utc`, trusted clock evidence, or a complete provenance chain. Therefore the ratified cutoff rule blocks all 24 fields pending evidence.
+No candidate is promoted. The existing archive inventory does not establish a per-field `available_at_utc`, trusted clock evidence, or a complete provenance chain. Therefore the ratified cutoff rule blocks all 23 enumerated fields pending evidence.
 
 ## 2. Candidate-by-candidate qualification register
 
@@ -46,7 +46,7 @@ No candidate is promoted. The existing archive inventory does not establish a pe
 | `claim.predicate` | C | Claim/task specification | Does predicate identify the task independently or reveal expected class/outcome through text/template? | Closed predicate registry; normative semantics; authoring time; text/template leakage and class-association tests |
 | `change_event.change_type` | B | Change-event classification | Is event type known before the decision or assigned after the change/outcome is inspected? | Event taxonomy; event source/log; event and available times; actor; proof it is not derived from `change_event.changed` or label |
 
-Tier counts: A = 13, B = 8, C = 3. Tiers are review order/risk hypotheses only; they do not indicate eligibility.
+Tier counts: A = 12, B = 8, C = 3. The 23 detailed rows reconcile exactly to these counts. Tiers are review order/risk hypotheses only; they do not indicate eligibility.
 
 ## 3. Nine parent containers
 
@@ -100,6 +100,6 @@ This order is an investigation plan, not a model-input recommendation.
 
 ## 7. Evidence limitations and next gate
 
-The current repository evidence is an observed-shape inventory and aggregate semantic profile. It does not include a ratified source contract for these 24 fields or verified per-value temporal provenance. Therefore this qualification is deliberately conservative and cannot determine which fields will ultimately be usable.
+The current repository evidence is an observed-shape inventory and aggregate semantic profile. It does not include a ratified source contract for these 23 fields or verified per-value temporal provenance. Therefore this qualification is deliberately conservative and cannot determine which fields will ultimately be usable.
 
-**P0.2 result:** all 24 candidates triaged; 24 remain HOLD; 0 approved. Next gate is source-contract and temporal-provenance evidence acquisition for Tier A, followed by field-specific leakage tests. NEVD v0.2 source records, labels, archive bytes, and splits remain unchanged. PR #93 remains draft/open and unmerged.
+**P0.2 result:** all 23 enumerated candidates triaged; 23 remain HOLD; 0 approved. Next gate is source-contract and temporal-provenance evidence acquisition for Tier A, followed by field-specific leakage tests. NEVD v0.2 source records, labels, archive bytes, and splits remain unchanged. PR #93 remains draft/open and unmerged.
