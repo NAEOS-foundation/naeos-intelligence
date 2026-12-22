@@ -23,8 +23,8 @@ Classification at this stage:
 - Record-level generation mapping: not established.
 - Field-level generation mapping: not established.
 - Label authorship: owner-asserted AI-generated labels.
-- Label verification: owner-asserted human verification by the dataset owner.
-- Verification protocol, per-record coverage, corrections, and retained review evidence: not yet established.
+- Label verification: owner-asserted sample-based human verification by the dataset owner; the owner did not individually check all 1,500 labels.
+- Sample size, sampled record IDs, selection method, class/scenario/split coverage, criteria, corrections, and retained review evidence: not yet established.
 - External reference material used to design prompts/specifications: not yet assessed. The owner's denial concerns copying external record content; it must not be broadened into a claim that no external reference material was consulted.
 
 ## 3. Evidence register and current disposition
@@ -68,7 +68,7 @@ Current label-process classification:
 
 - Label authoring: owner-asserted AI-generated.
 - Human verification: owner-asserted verification by the dataset owner.
-- Whether verification covered all 1,500 labels individually: not yet documented.
+- Verification was sample-based; all 1,500 labels were not individually checked. Sample size, sampled record IDs, and selection method: not yet documented.
 - Verification criteria/guideline version and evidence references: not yet documented.
 - Whether labels were corrected after verification, and how corrections were tracked: not yet documented.
 - Independent second annotator, blinded review, inter-annotator agreement, and formal adjudication: not established.
