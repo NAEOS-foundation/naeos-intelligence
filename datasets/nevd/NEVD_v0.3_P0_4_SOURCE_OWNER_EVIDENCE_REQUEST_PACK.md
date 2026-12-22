@@ -1,16 +1,16 @@
 # NEVD v0.3 — P0.4 Source Owner Evidence Request Pack
 
-**Status:** READY FOR SOURCE-OWNER DISPATCH  
+**Status:** PREPARED — DISPATCH BLOCKED; ALL 12 OWNERS NOT IDENTIFIED  
 **Date:** 2026-12-22  
 **Scope:** 12 explicitly enumerated Tier A candidate fields; one-count discrepancy in P0.2 is unresolved  
 **Task target:** `label.validity` — VALID / INVALID / INDETERMINATE  
-**Current disposition:** 12 enumerated candidates remain HOLD; the reported 13th Tier A path is unidentified; 0 approved model inputs.
+**Current disposition:** exactly 12 Tier A paths are enumerated in the corrected P0.2 register; all remain HOLD and `OWNER_NOT_IDENTIFIED`; 0 approved model inputs. See `NEVD_v0.3_P0_4_1_SOURCE_OWNER_DISCOVERY.md`.
 
 ## 1. Purpose and dispatch rule
 
-This pack converts the P0.3 evidence gaps into precise requests for the 12 Tier A paths explicitly listed in the P0.2 field register. A reconciliation defect was found: P0.2 reports 13 Tier A fields, but its candidate-by-candidate table contains only 12 Tier A rows. The thirteenth path is not named in the source register and must not be guessed.
+This pack converts the P0.3 evidence gaps into precise requests for the 12 Tier A paths explicitly listed in the P0.2 field register. The corrected P0.2 register contains 12 Tier A paths, 8 Tier B paths, and 3 Tier C paths (23 nested HOLD leaves total). The former Tier A count of 13 was a documentation counting error; there is no missing thirteenth path.
 
-Send each request only to an owner who can identify or attest to the relevant source system. Do not infer ownership from a field name, repository path, job title, or general familiarity with NAEOS. If no accountable owner can be identified, record `OWNER_NOT_IDENTIFIED` and escalate as a governance gap.
+This pack is prepared but MUST NOT be dispatched yet. P0.4.1 repository owner discovery found no accountable source owner for any of the 12 paths. Dispatch each request only after the actual source owner and authority are established from an authoritative dataset-generation pipeline, source manifest, or source-system ownership registry. Do not infer ownership from a field name, repository path, job title, GitHub repository ownership, or general familiarity with NAEOS. Until verified, all 12 requests remain `OWNER_NOT_IDENTIFIED`.
 
 This is an evidence-acquisition request, not a feature approval, dataset amendment, production change, or authorization to create provenance retrospectively. Do not ask an owner to invent missing timestamps or reconstruct unsupported clock claims.
 
@@ -115,8 +115,8 @@ Do not place credentials, access tokens, private keys, or unrestricted personal 
 
 ## 5. Intake and disposition workflow
 
-1. Register each field request with a unique request ID and the actual accountable source owner.
-2. Record dispatch date, recipient role/team, response status, and follow-up owner in a controlled tracker.
+1. Identify and verify the actual accountable source owner using authoritative source-system evidence; repository maintainer status alone is not sufficient.
+2. Only after owner identity and authority are verified, register each field request with a unique request ID and record dispatch date, recipient role/team, response status, and follow-up owner in a controlled tracker.
 3. Preserve received evidence without editing the source artifact; compute and record a SHA-256 digest for each retained evidence file where policy permits.
 4. Review semantic contract and producer/source binding first. Reject unsupported or retrospective assertions.
 5. Review event/availability/capture timestamps and clock evidence against the ratified trusted-clock and cutoff policies.
@@ -181,3 +181,8 @@ No state in this intake workflow overrides the manifest status vocabulary or cut
 - NEVD v0.2 archive, records, labels, and split assignments remain unchanged.
 - No operational manifest entries or timestamps are created by this request pack.
 - PR #93 remains draft/open and unmerged.
+
+
+## 7. Current dispatch gate
+
+P0.4.1 (`NEVD_v0.3_P0_4_1_SOURCE_OWNER_DISCOVERY.md`) records the bounded repository search and its result: 12/12 `OWNER_NOT_IDENTIFIED`, 0 dispatched. The request pack is a prepared template, not authorization to contact guessed recipients. No external person or system has been contacted.
