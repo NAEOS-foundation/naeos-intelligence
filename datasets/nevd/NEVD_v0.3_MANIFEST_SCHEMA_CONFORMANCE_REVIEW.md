@@ -136,3 +136,36 @@ The P4 patch is recorded at commit `98616553661454b076beb127db6ad82438e4bab6`. D
 - Supersession graph fixtures: 12/12 passed.
 - Regression evidence includes the malformed logical-source-key rejection and 1,200-entry linear chain.
 - This is dedicated dataset-validation CI evidence. General Go CI runs for this head were still in progress when inspected; no all-checks-green claim is made here.
+
+## 9. P5 — RFC 8785 canonicalization and SHA-256 integrity
+
+**Status:** implemented for synthetic fixtures; operational verification remains unauthorized.
+
+### Implementation
+
+- Pinned `rfc8785==0.1.4` (Trail of Bits, Apache-2.0, pure-Python JCS implementation).
+- Canonical bytes are UTF-8 bytes returned by the library; the validator does not substitute ordinary sorted-key JSON serialization.
+- Entry integrity payload is a deep copy of the entry with the complete top-level `integrity` object removed.
+- Entry digest is lowercase SHA-256 over those canonical bytes.
+- Source-value digest helper computes SHA-256 over the canonical JSON value supplied to it. Resolving the archive/record/JSON Pointer to obtain that value is not implemented here.
+- Verification fails closed for missing integrity object, unsupported algorithm, malformed digest shape, canonicalization errors, or digest mismatch.
+
+### Synthetic fixtures
+
+Six P5 cases are included:
+1. Object property ordering.
+2. ECMAScript-compatible number serialization.
+3. UTF-8 Unicode values.
+4. Valid entry integrity.
+5. Payload tampering detected.
+6. Complete integrity object excluded from digest scope.
+
+Expected canonical byte strings and SHA-256 values are fixed in the test code. No digest is generated from or asserted about the real NEVD v0.2 archive or its records.
+
+### Boundaries
+
+- JCS serialization and SHA-256 calculation are implemented and tested only for supplied JSON-compatible values.
+- This does not prove that a source JSON Pointer resolves to the correct archive value.
+- It does not authenticate the producer, reviewer, clock source, evidence reference, or assertion author.
+- It does not verify external evidence storage, signatures, or operational JSONL snapshots.
+- No live manifest entries/timestamps/clock evidence created; v0.2 remains unchanged; model-input allowlist remains 0/55.
