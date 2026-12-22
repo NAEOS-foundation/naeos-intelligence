@@ -1,4 +1,5 @@
 name: NEVD Dataset Validation
+# P5: includes synthetic RFC 8785 canonicalization and integrity self-tests
 
 on:
   pull_request:
