@@ -139,21 +139,30 @@ def run_self_test(validator: Draft202012Validator) -> dict[str, Any]:
 
 
 def logical_source_key(entry: dict[str, Any]) -> tuple[str, str, str]:
-    return (
-        entry["source_archive_sha256"],
-        entry["source_record_id"],
-        entry["source_json_pointer"],
-    )
+    fields = ("source_archive_sha256", "source_record_id", "source_json_pointer")
+    values = tuple(entry.get(field) for field in fields)
+    if any(not isinstance(value, str) or not value for value in values):
+        raise ValueError("logical source key fields must be non-empty strings")
+    return values  # type: ignore[return-value]
 
 
 def validate_supersession_graph(entries: list[dict[str, Any]]) -> list[str]:
     """Validate append-only linear supersession chains across synthetic entries."""
     errors: list[str] = []
     by_id: dict[str, dict[str, Any]] = {}
+    keys: dict[str, tuple[str, str, str]] = {}
     for index, entry in enumerate(entries):
+        if not isinstance(entry, dict):
+            errors.append(f"entry[{index}]: entry must be an object")
+            continue
         entry_id = entry.get("manifest_entry_id")
         if not isinstance(entry_id, str) or not entry_id:
             errors.append(f"entry[{index}]: missing/invalid manifest_entry_id")
+            continue
+        try:
+            keys[entry_id] = logical_source_key(entry)
+        except ValueError as exc:
+            errors.append(f"{entry_id}: {exc}")
             continue
         if entry_id in by_id:
             errors.append(f"duplicate manifest_entry_id: {entry_id}")
@@ -171,7 +180,7 @@ def validate_supersession_graph(entries: list[dict[str, Any]]) -> list[str]:
         if predecessor == entry_id:
             errors.append(f"{entry_id}: self-cycle is prohibited")
             continue
-        if logical_source_key(entry) != logical_source_key(by_id[predecessor]):
+        if keys[entry_id] != keys[predecessor]:
             errors.append(f"{entry_id}: supersession crosses logical source key")
             continue
         successors[predecessor].append(entry_id)
@@ -182,33 +191,28 @@ def validate_supersession_graph(entries: list[dict[str, Any]]) -> list[str]:
                 f"{predecessor}: branching supersession has {len(children)} successors"
             )
 
-    # Detect cycles by following the single-successor relation. Branching is
-    # already reported above; checking every node also catches disconnected cycles.
-    state: dict[str, int] = {}
-    def visit(node: str) -> None:
-        if state.get(node) == 1:
-            errors.append(f"supersession cycle detected at {node}")
-            return
-        if state.get(node) == 2:
-            return
-        state[node] = 1
-        children = successors.get(node, [])
-        if len(children) == 1:
-            visit(children[0])
-        state[node] = 2
-
-    for entry_id in by_id:
-        if state.get(entry_id, 0) == 0:
-            visit(entry_id)
+    # Iterative traversal avoids Python recursion limits on long valid chains.
+    completed: set[str] = set()
+    for start in by_id:
+        if start in completed:
+            continue
+        path: set[str] = set()
+        node = start
+        while node not in completed:
+            if node in path:
+                errors.append(f"supersession cycle detected at {node}")
+                break
+            path.add(node)
+            children = successors.get(node, [])
+            if len(children) != 1:
+                break
+            node = children[0]
+        completed.update(path)
 
     grouped: dict[tuple[str, str, str], list[str]] = {}
-    for entry_id, entry in by_id.items():
-        try:
-            key = logical_source_key(entry)
-        except (KeyError, TypeError):
-            errors.append(f"{entry_id}: missing logical source key fields")
-            continue
-        grouped.setdefault(key, []).append(entry_id)
+    for entry_id, key in keys.items():
+        if entry_id in by_id:
+            grouped.setdefault(key, []).append(entry_id)
 
     for key, ids in grouped.items():
         roots = [entry_id for entry_id in ids if by_id[entry_id].get("supersedes_entry_id") is None]
@@ -218,8 +222,6 @@ def validate_supersession_graph(entries: list[dict[str, Any]]) -> list[str]:
         if len(heads) != 1:
             errors.append(f"logical source {key}: expected one active head, found {len(heads)}")
 
-        # A single root/head alone is insufficient if malformed edges disconnected
-        # or cycles exist; require every entry to be reachable from the root.
         if len(roots) == 1:
             reached: set[str] = set()
             stack = [roots[0]]
@@ -260,6 +262,8 @@ def run_supersession_self_test() -> dict[str, Any]:
         ("duplicate_entry_id", [entry(a), entry(a)], False),
         ("disconnected_chains_same_source", [entry(a), entry(b, None), entry(c, a)], False),
         ("two_independent_source_keys", [entry(a), entry(b, None, "record-002")], True),
+        ("missing_logical_source_key_fails_closed", [{**entry(a), "source_record_id": None}], False),
+        ("long_chain_avoids_recursion_limit", [entry(f"123e4567-e89b-42d3-a456-{i:012d}", None if i == 0 else f"123e4567-e89b-42d3-a456-{i-1:012d}") for i in range(1200)], True),
     ]
     results = []
     for name, fixtures, expected_valid in cases:
