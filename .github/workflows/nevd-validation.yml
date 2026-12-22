@@ -18,6 +18,7 @@ on:
       - "scripts/nevd_deep_inventory.py"
       - "scripts/nevd_validate_schema_proposal.py"
       - "scripts/nevd_semantic_profile.py"
+      - "scripts/requirements-nevd-validator.txt"
       - ".github/workflows/nevd-validation.yml"
   workflow_dispatch:
     inputs:
