@@ -1,6 +1,6 @@
 # NEVD v0.3 — P0.3 Tier A Source Evidence Qualification
 
-**Status:** EXECUTED — SOURCE EVIDENCE NOT LOCATED; ALL 13 CANDIDATES REMAIN HOLD  
+**Status:** EXECUTED — SOURCE EVIDENCE NOT LOCATED; 12 ENUMERATED CANDIDATES HOLD; TIER COUNT DISCREPANCY OPEN  
 **Date:** 2026-12-22  
 **Task:** Predict `label.validity` (VALID / INVALID / INDETERMINATE)  
 **Source baseline:** immutable NEVD v0.2 archive SHA-256 `611d94ccee5b60c9333e9d38ec48e41dc03b91b1e02869abf2ca6401bf82a073`  
@@ -8,11 +8,11 @@
 
 ## 1. Executive result
 
-A repository-level source-evidence search was performed for all 13 Tier A candidate fields. No field-specific producer contract, source-of-truth reference, per-value provenance record, or timestamp/clock evidence was located in the inspected repository materials.
+A repository-level source-evidence search was performed for all 12 Tier A paths explicitly enumerated in the P0.2 candidate-by-candidate table. No field-specific producer contract, source-of-truth reference, per-value provenance record, or timestamp/clock evidence was located in the inspected repository materials. The P0.2 summary reports 13 Tier A fields, but its detailed table contains only 12 Tier A rows; the missing thirteenth path is not identified.
 
-The repository contains general architecture and configuration documentation, but those documents do not bind any of the 13 NEVD values to a named producer, immutable source event, exact artifact, or pre-cutoff availability assertion. General descriptions of runtime configuration are not provenance evidence for a dataset field.
+The repository contains general architecture and configuration documentation, but those documents do not bind any of the 12 enumerated NEVD values to a named producer, immutable source event, exact artifact, or pre-cutoff availability assertion. General descriptions of runtime configuration are not provenance evidence for a dataset field.
 
-**Disposition: 13 NOT LOCATED / HOLD; 0 VERIFIED; 0 eligible; model-input allowlist remains empty.**
+**Disposition: 12 NOT LOCATED / HOLD; 0 VERIFIED; 0 eligible. One additional Tier A count is unresolved because its field path is absent from the P0.2 detailed register. Model-input allowlist remains empty.**
 
 “Not located” means not found in the repository evidence inspected for this qualification. It does not prove that evidence does not exist in external systems, build services, source-control history, artifact stores, or operator records. No external systems were queried and no provenance was inferred from field names.
 
@@ -65,7 +65,7 @@ Under the ratified cutoff policy, only a fully evidenced PRE_CUTOFF assertion ca
 
 ## 5. Decision and next gate
 
-- Tier A: 13/13 remain HOLD.
+- Tier A: 12 explicitly enumerated paths remain HOLD; the reported thirteenth path is unidentified pending inventory reconciliation.
 - Tier B and Tier C: unchanged; remain HOLD.
 - Approved model inputs: 0.
 - No projection builder, training, or benchmark scoring is authorized.
