@@ -1,6 +1,6 @@
 # NEVD v0.3 Manifest Schema — Mechanical Conformance Review
 
-**Status:** STANDARD VALIDATOR ADOPTED; CI verification pending.  
+**Status:** STANDARD VALIDATOR ADOPTED; SYNTHETIC SUPERSESSION GRAPH TESTS ADDED; CI verification pending.  
 **Reviewed against:** owner-ratified manifest contract A–H, 2026-12-22.  
 **Scope:** JSON Schema representation and synthetic-only validation. No operational manifest entries and no source-data changes.
 
@@ -37,6 +37,23 @@ The self-test now includes positive and negative cases for:
 
 The test output records each expected/actual result and fails the workflow on any mismatch.
 
+## 2A. Cross-entry supersession graph fixtures
+
+A synthetic-only graph check now exercises the owner-ratified append-only linear-chain rules. It uses the logical source key:
+
+`(source_archive_sha256, source_record_id, source_json_pointer)`
+
+The checker verifies:
+- unique `manifest_entry_id` values;
+- each non-null supersession target exists;
+- no self-reference or cycle;
+- a supersession edge cannot cross logical source keys;
+- no predecessor has more than one successor;
+- exactly one root and one active head exist per logical source key;
+- all entries for a logical source key form one connected chain.
+
+Ten graph fixtures cover a valid single-entry chain, a valid multi-entry chain, missing targets, self-cycles, two-entry cycles, branching, cross-key edges, duplicate IDs, disconnected chains, and independent source keys. These are synthetic fixtures only; the CLI does not read or authorize a real operational manifest as part of this test.
+
 ## 3. Workflow and dependency controls
 
 - The NEVD validation workflow installs the exact pinned validator dependency before running the synthetic self-test.
@@ -52,14 +69,14 @@ Passing JSON Schema validation does not establish:
 2. Resolution of archive digest + exact record ID + JSON Pointer to exactly one source value, or source-value digest equality.
 3. Evidence-reference safety, access control, immutability, retention, or external evidence authenticity.
 4. Trusted-clock source verification, uncertainty interval classification, cutoff equality, or fail-closed clock-health behavior.
-5. Append-only supersession graph invariants: target existence, single linear successor, no cycles/branches, and one active assertion per logical source key.
+5. Supersession graph invariants now have a synthetic-only implementation and fixture coverage; this does not establish real manifest correctness or operational authorization.
 6. Semantic field contract, derivation lineage, post-cutoff/post-label construction checks, or field-level model-input approval.
 
 These remain separate implementation and evidence gates. The schema validator must not claim to verify them.
 
 ## 5. Disposition and safety boundary
 
-- **Schema validation:** implemented with a standard Draft 2020-12 validator; CI evidence pending until a run is observed.
+- **Schema validation:** standard Draft 2020-12 validator; previous dedicated workflow run #51006880183 passed on commit `c78e75123a6284e87bf9a98fc4866db3f541900d`. New supersession graph tests require a fresh CI run.
 - **Operational manifest:** not authorized; do not create real entries or timestamps.
 - **Dataset:** v0.2 archive, records, labels, and splits remain immutable.
 - **Model-input allowlist:** remains 0/55.
