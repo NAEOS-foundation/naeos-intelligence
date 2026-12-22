@@ -310,7 +310,8 @@ def main() -> int:
         validator = make_validator(schema)
         if args.self_test:
             report["self_test"] = run_self_test(validator)
-            report["supersession_self_test"] = run_supersession_self_test()\n            status = 0 if report["self_test"]["passed"] and report["supersession_self_test"]["passed"] else 1
+            report["supersession_self_test"] = run_supersession_self_test()
+            status = 0 if report["self_test"]["passed"] and report["supersession_self_test"]["passed"] else 1
         else:
             if args.input is None:
                 parser.error("--input is required unless --self-test is used")
