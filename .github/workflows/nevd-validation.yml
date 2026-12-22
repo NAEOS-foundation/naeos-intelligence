@@ -8,6 +8,7 @@ on:
       - "scripts/nevd_deep_inventory.py"
       - "scripts/nevd_validate_schema_proposal.py"
       - "scripts/nevd_manifest_schema_check.py"
+      - "scripts/requirements-nevd-validator.txt"
       - ".github/workflows/nevd-validation.yml"
   push:
     branches: [main]
@@ -139,6 +140,12 @@ jobs:
             --output "${RUNNER_TEMP}/nevd-semantic-profile.json" \
             --queue "${RUNNER_TEMP}/nevd-semantic-review-queue.jsonl" \
             2>&1 | tee -a "${RUNNER_TEMP}/nevd-validation.log"
+
+      - name: Install pinned JSON Schema validator
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m pip install --disable-pip-version-check -r scripts/requirements-nevd-validator.txt
 
       - name: Run synthetic-only temporal manifest schema conformance tests
         shell: bash
