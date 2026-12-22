@@ -99,3 +99,29 @@ The earlier bounded checker correction at `0aad9730921ccb3ae0fe74ae713c7a32bcf00
 - An earlier run on commit `e2b010d8c2be21556783628546783106cbcefb96` failed because of a literal newline escape in the newly added self-test call. The syntax defect was corrected in `b575d2475b4979ab01a9024de4ed732caf1b6183`; the successful run above verifies the correction.
 
 This CI result is limited to the stated synthetic and read-only workflow scope. It is not evidence of operational manifest validation or external provenance truth.
+
+## 8. P4 internal adversarial review — supersession graph
+
+**Review type:** internal adversarial code review; not an external third-party audit.  
+**Review target:** `scripts/nevd_manifest_schema_check.py` at commit `1bb354b92251f5a37896e68f86ad552c84fa9a29`.
+
+### Findings and remediation
+
+1. **Malformed logical-source keys could raise an uncaught exception.** The previous edge-validation path called `logical_source_key()` before the guarded grouping block. An entry missing a key member could therefore abort graph validation rather than produce a deterministic invalid result. The function now validates all three key members as non-empty strings before graph construction and reports invalid entries as errors.
+2. **Recursive cycle detection could hit Python's recursion limit.** A long but valid linear chain could raise `RecursionError` even though it satisfied the contract. Cycle traversal is now iterative. A 1,200-entry synthetic linear chain is included as a regression fixture.
+3. **Malformed non-object entries were not handled explicitly.** Graph validation now reports a non-object entry as invalid rather than raising on `.get()`.
+
+### Additional synthetic regression fixtures
+
+- Missing logical-source key fails closed.
+- A 1,200-entry linear chain validates without recursion.
+- Existing fixtures continue to cover missing targets, self/two-entry cycles, branching, cross-key edges, duplicate IDs, disconnected chains, and independent source keys.
+
+The P4 patch is recorded at commit `98616553661454b076beb127db6ad82438e4bab6`. CI evidence for this commit is pending at the time of this report update. The review does not claim external independence, operational-manifest validation, or provenance authenticity.
+
+### Residual boundaries
+
+- The graph function is still a helper used by synthetic self-tests; it is not wired into a reader for an operational JSONL manifest.
+- Callers must still perform Draft 2020-12 schema validation before treating entries as structurally conformant.
+- Duplicate IDs are reported as invalid; no attempt is made to choose a canonical duplicate.
+- No real manifest entries, timestamps, clock evidence, or source-data modifications were created.
