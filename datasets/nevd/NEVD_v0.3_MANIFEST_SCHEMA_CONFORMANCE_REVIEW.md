@@ -1,62 +1,71 @@
 # NEVD v0.3 Manifest Schema — Mechanical Conformance Review
 
-**Status:** REVIEWED WITH CORRECTIONS; schema candidate is ready for synthetic-fixture validator implementation subject to the limits below.  
+**Status:** STANDARD VALIDATOR ADOPTED; CI verification pending.  
 **Reviewed against:** owner-ratified manifest contract A–H, 2026-12-22.  
-**Scope:** JSON Schema representation only; no operational manifest entries and no source-data changes.
+**Scope:** JSON Schema representation and synthetic-only validation. No operational manifest entries and no source-data changes.
 
-## 1. Findings and corrections
+## 1. Validator implementation decision
 
-| Area | Finding | Action |
-|---|---|---|
-| `source_value_sha256` | Nullable string accepted without enforcing lowercase 64-character SHA-256 when non-null. | Added `^[a-f0-9]{64}$` pattern; JSON null remains valid. |
-| `manifest_entry_id` | UUID used `format` only, which may be annotation-only in Draft 2020-12 implementations. | Added canonical hyphenated hexadecimal UUID syntax pattern; retained `format: uuid`. |
-| `supersedes_entry_id` | Same format-only weakness for nullable UUID. | Added UUID syntax pattern; null remains valid. |
-| VERIFIED producer | A VERIFIED entry could declare `producer_type: UNKNOWN`, inconsistent with the ratified requirement for producer identity. | Added conditional rejection of `UNKNOWN` for VERIFIED entries. |
-| Timestamp semantics | Six-digit UTC-Z regex is present, but regex alone cannot prove calendar validity; `format: date-time` may be annotation-only. | Retained regex and format; explicitly assigned semantic date-time assertion to validator conformance tests. |
+The previous custom checker was a bounded keyword interpreter, not a general Draft 2020-12 implementation. Its implementation surface could drift from the specification and had previously missed root-level conditional evaluation. It has been replaced with the maintained `python-jsonschema` implementation:
 
-## 2. Confirmed schema-to-contract coverage
+- Dependency: `jsonschema[format-nongpl]==4.26.0`, pinned in `scripts/requirements-nevd-validator.txt`.
+- Validator: `Draft202012Validator`, selected explicitly rather than relying on automatic draft inference.
+- Schema meta-validation: `Draft202012Validator.check_schema(schema)` runs before instance validation.
+- Format assertions: explicit `FormatChecker()` is passed to the validator; the checker fails closed if required `date-time` or `uuid` format checkers are unavailable.
+- Schema regex remains responsible for the canonical six-fractional-digit UTC-Z timestamp serialization. The date-time format assertion separately checks calendar/time validity.
+- No operational manifest is consumed by CI; self-tests use synthetic fixtures only.
 
-- All 23 top-level properties in the ratified field contract are required.
-- Explicit nullable fields remain distinguishable from omitted fields.
-- `manifest_version` is constrained to `1.0.0`; status vocabulary is closed to the five ratified values.
-- SHA-256 syntax is lowercase hexadecimal and 64 characters for archive, source-value (when present), source-artifact (when present), and entry integrity digests.
-- JSON Pointer pattern rejects the root pointer and rejects invalid tilde escapes; actual resolution against the bound archive remains validator logic.
-- VERIFIED requires a non-null availability timestamp, clock evidence reference, uncertainty object, and at least one evidence reference; producer type cannot be UNKNOWN.
-- Nested objects reject undeclared properties.
+The selected library documents full Draft 2020-12 support. JSON Schema format checks are not enabled merely by declaring `format`; they are explicitly activated by the validator configuration.
 
-## 3. Required validator-only invariants
+## 2. Synthetic fixture coverage
 
-JSON Schema cannot establish the following and they must be tested by deterministic validator logic using synthetic fixtures only:
+The self-test now includes positive and negative cases for:
 
-1. RFC 3339 calendar-valid timestamp parsing and exact six-digit UTC-Z serialization.
-2. RFC 8785 canonicalization and SHA-256 digest calculation over the ratified payload scope, excluding the complete `integrity` object.
-3. Resolution of archive digest + exact record ID + JSON Pointer to exactly one source value, and source-value digest comparison.
-4. Evidence-reference safety (no credentials, tokens, secret query parameters), access/integrity checks, and retention/access controls.
-5. Trusted-clock source verification, uncertainty interval classification, cutoff equality and fail-closed behavior.
-6. Append-only supersession graph: target existence, single linear successor, no cycles/branches, and exactly one active assertion per logical source key.
-7. Semantic field contract, derivation lineage, post-cutoff/post-label construction checks, and field-level model-input approval.
+1. VERIFIED entry satisfying the conditional requirements.
+2. Non-VERIFIED entry with explicit nullable fields.
+3. Missing required top-level property.
+4. Malformed archive and source-value SHA-256 values.
+5. Timestamp with wrong fractional precision.
+6. Impossible calendar date.
+7. Timestamp using a non-canonical UTC offset.
+8. VERIFIED entry with UNKNOWN producer.
+9. VERIFIED entry missing availability time, clock evidence, uncertainty, or evidence references.
+10. Incomplete uncertainty object and negative uncertainty bound.
+11. Invalid UUID.
+12. Invalid JSON Pointer escape and root pointer.
+13. Unexpected top-level and nested properties.
 
-## 4. Review disposition
+The test output records each expected/actual result and fails the workflow on any mismatch.
 
-**Schema representation:** corrected for the identified mechanical gaps.  
-**Validator implementation:** may proceed against clearly synthetic fixtures only.  
-**Operational manifest:** not authorized; no real provenance entry or timestamp may be fabricated.  
-**Dataset:** v0.2 archive, records, labels, and splits remain immutable.  
-**Model-input allowlist:** remains 0/55.  
-**Benchmark release / PR merge:** not approved by this review.
+## 3. Workflow and dependency controls
 
-The `.proposal.json` filename is retained for continuity; this review does not convert schema validation into operational deployment approval.
+- The NEVD validation workflow installs the exact pinned validator dependency before running the synthetic self-test.
+- The dependency manifest is included in the workflow path filters.
+- No third-party action or new permission is introduced by this change.
+- Dependency installation is network-dependent and must be confirmed by the actual GitHub Actions run; a committed dependency pin is not evidence that CI passed.
 
+## 4. Remaining validator-only invariants
 
-## 5. Validator implementation correction — 2026-12-22
+Passing JSON Schema validation does not establish:
 
-A follow-up review of the synthetic checker found that its initial implementation did not evaluate the JSON Schema `allOf` keyword. Because the VERIFIED requirements are expressed under root-level `allOf`, the earlier self-test could not establish those conditional constraints even when individual fixtures appeared to pass.
+1. RFC 8785 canonicalization and SHA-256 digest correctness over the ratified payload scope, excluding the complete `integrity` object.
+2. Resolution of archive digest + exact record ID + JSON Pointer to exactly one source value, or source-value digest equality.
+3. Evidence-reference safety, access control, immutability, retention, or external evidence authenticity.
+4. Trusted-clock source verification, uncertainty interval classification, cutoff equality, or fail-closed clock-health behavior.
+5. Append-only supersession graph invariants: target existence, single linear successor, no cycles/branches, and one active assertion per logical source key.
+6. Semantic field contract, derivation lineage, post-cutoff/post-label construction checks, or field-level model-input approval.
 
-Correction committed in `0aad9730921ccb3ae0fe74ae713c7a32bcf001cc`:
+These remain separate implementation and evidence gates. The schema validator must not claim to verify them.
 
-- Implement deterministic evaluation of `allOf` branches.
-- Add negative synthetic fixtures for VERIFIED entries missing `available_at_utc`, `clock_evidence_ref`, or `uncertainty`.
-- Add a negative fixture for an incomplete uncertainty object.
-- Retain the existing negative fixture for UNKNOWN producer and empty evidence references.
+## 5. Disposition and safety boundary
 
-**Verification status:** no GitHub Actions workflow runs or commit status checks were returned for this commit at inspection time. Therefore the correction is committed but not yet CI-verified. The synthetic checker remains bounded to the schema keywords implemented in this script; it is not a general-purpose Draft 2020-12 validator and must not be represented as full JSON Schema conformance.
+- **Schema validation:** implemented with a standard Draft 2020-12 validator; CI evidence pending until a run is observed.
+- **Operational manifest:** not authorized; do not create real entries or timestamps.
+- **Dataset:** v0.2 archive, records, labels, and splits remain immutable.
+- **Model-input allowlist:** remains 0/55.
+- **Benchmark release / PR merge:** not approved.
+- **PR #93:** remains draft/open pending independent review and all required gates.
+
+## 6. Historical correction record
+
+The earlier bounded checker correction at `0aad9730921ccb3ae0fe74ae713c7a32bcf001cc` added a manual `allOf` evaluator and negative VERIFIED fixtures. That implementation is superseded by the standard validator in this change. Its earlier CI status was not available at inspection time and is not treated as passing evidence.
