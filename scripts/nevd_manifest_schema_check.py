@@ -12,8 +12,10 @@ import copy
 import json
 import pathlib
 import sys
+import hashlib
 from typing import Any
 
+import rfc8785
 from jsonschema import Draft202012Validator, FormatChecker
 from jsonschema.exceptions import SchemaError, ValidationError
 
@@ -33,6 +35,109 @@ def make_validator(schema: dict[str, Any]) -> Draft202012Validator:
     if "date-time" not in checker.checkers or "uuid" not in checker.checkers:
         raise RuntimeError("required date-time/uuid format checkers are unavailable")
     return Draft202012Validator(schema, format_checker=checker)
+
+
+
+def jcs_canonical_bytes(value: Any) -> bytes:
+    """Return RFC 8785 canonical UTF-8 bytes for a JSON-compatible value."""
+    return rfc8785.dumps(value)
+
+
+def jcs_sha256(value: Any) -> str:
+    """SHA-256 of the RFC 8785 canonical representation of a JSON value."""
+    return hashlib.sha256(jcs_canonical_bytes(value)).hexdigest()
+
+
+def entry_integrity_payload(entry: dict[str, Any]) -> dict[str, Any]:
+    """Copy an entry and exclude the complete integrity member from its digest scope."""
+    if not isinstance(entry, dict) or "integrity" not in entry:
+        raise ValueError("entry must be an object containing integrity")
+    payload = copy.deepcopy(entry)
+    del payload["integrity"]
+    return payload
+
+
+def verify_entry_integrity(entry: dict[str, Any]) -> tuple[bool, str]:
+    """Verify a synthetic entry's ratified SHA-256/JCS integrity assertion."""
+    integrity = entry.get("integrity") if isinstance(entry, dict) else None
+    if not isinstance(integrity, dict):
+        return False, "integrity must be an object"
+    if integrity.get("algorithm") != "sha-256":
+        return False, "unsupported integrity algorithm"
+    digest = integrity.get("digest")
+    if not isinstance(digest, str) or len(digest) != 64:
+        return False, "integrity digest must be a 64-character SHA-256 hex string"
+    try:
+        expected = jcs_sha256(entry_integrity_payload(entry))
+    except (TypeError, ValueError, rfc8785.CanonicalizationError) as exc:
+        return False, f"canonicalization failed: {exc}"
+    return (digest == expected, "" if digest == expected else "integrity digest mismatch")
+
+
+def run_jcs_self_test() -> dict[str, Any]:
+    """Run fixed canonical-byte and digest vectors plus integrity-scope tests."""
+    vectors = [
+        (
+            "object_property_order",
+            {"b": 2, "a": 1},
+            b'{"a":1,"b":2}',
+            "43258cff783fe7036d8a43033f830adfc60ec037382473548ac742b888292777",
+        ),
+        (
+            "ecmascript_number_serialization",
+            {"numbers": [333333333.33333329, 1e30, 4.50, 2e-3, 1e-27]},
+            b'{"numbers":[333333333.3333333,1e+30,4.5,0.002,1e-27]}',
+            "7c892d3452ad85ad65857a43e8dcac93b79475d2334fc3e85bac5c599142c158",
+        ),
+        (
+            "utf8_unicode_values",
+            {"z": "☃", "a": "é"},
+            b'{"a":"é","z":"☃"}',
+            "0fcf4c0109471d0accfecedf4dc423dea7bf35e94388293cba07dc89e2a481f6",
+        ),
+    ]
+    results = []
+    for name, value, expected_bytes, expected_digest in vectors:
+        actual_bytes = jcs_canonical_bytes(value)
+        actual_digest = hashlib.sha256(actual_bytes).hexdigest()
+        results.append({
+            "case": name,
+            "passed": actual_bytes == expected_bytes and actual_digest == expected_digest,
+            "canonical_utf8": actual_bytes.decode("utf-8"),
+            "sha256": actual_digest,
+        })
+
+    base = synthetic_entry()
+    payload = entry_integrity_payload(base)
+    expected_integrity = jcs_sha256(payload)
+    valid_entry = copy.deepcopy(base)
+    valid_entry["integrity"]["digest"] = expected_integrity
+    valid_ok, valid_error = verify_entry_integrity(valid_entry)
+
+    tampered = copy.deepcopy(valid_entry)
+    tampered["producer_version"] = "tampered"
+    tampered_ok, tampered_error = verify_entry_integrity(tampered)
+
+    integrity_mutation = copy.deepcopy(valid_entry)
+    integrity_mutation["integrity"] = {"algorithm": "sha-256", "digest": "0" * 64}
+    excluded_ok, excluded_error = verify_entry_integrity(integrity_mutation)
+
+    results.extend([
+        {"case": "entry_integrity_valid", "passed": valid_ok, "error": valid_error},
+        {"case": "entry_integrity_detects_payload_tampering", "passed": not tampered_ok and tampered_error == "integrity digest mismatch", "error": tampered_error},
+        {"case": "complete_integrity_object_excluded_from_payload", "passed": excluded_ok, "error": excluded_error},
+    ])
+    return {
+        "fixture_type": "synthetic_only",
+        "canonicalization": "RFC 8785 JSON Canonicalization Scheme",
+        "digest": "SHA-256 lowercase hex",
+        "entry_digest_scope": "complete integrity object excluded",
+        "case_count": len(results),
+        "passed_count": sum(item["passed"] for item in results),
+        "failed_count": sum(not item["passed"] for item in results),
+        "passed": all(item["passed"] for item in results),
+        "results": results,
+    }
 
 
 def synthetic_entry() -> dict[str, Any]:
@@ -315,7 +420,8 @@ def main() -> int:
         if args.self_test:
             report["self_test"] = run_self_test(validator)
             report["supersession_self_test"] = run_supersession_self_test()
-            status = 0 if report["self_test"]["passed"] and report["supersession_self_test"]["passed"] else 1
+            report["jcs_self_test"] = run_jcs_self_test()
+            status = 0 if report["self_test"]["passed"] and report["supersession_self_test"]["passed"] and report["jcs_self_test"]["passed"] else 1
         else:
             if args.input is None:
                 parser.error("--input is required unless --self-test is used")
