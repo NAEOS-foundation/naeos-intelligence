@@ -13,7 +13,7 @@ The audit confirms material target-proxy risks and unresolved label-lineage evid
 - `claim.expected` is an exact observed proxy for all three target classes.
 - `change_event.changed` perfectly separates VALID from INVALID in the observed sample; INDETERMINATE is mixed.
 - Other fields show cross-class combinations that require predicate-specific semantics; they cannot be treated as simple validity indicators.
-- The owner states that AI generated the labels and the owner personally verified them. This is an owner assertion; the verification coverage, criteria, correction history, and retained evidence are not yet documented.
+- The owner confirms that AI generated the labels and the owner personally verified them **on a sample basis, not by checking all 1,500 labels individually**. The sample size, selection method, coverage across classes/scenarios, criteria, correction history, and retained review evidence are not yet documented.
 - Whether AI label generation used the same prompts, templates, or latent rules that generated the record fields is unknown. Potential circularity remains open.
 - The initial feature allowlist remains empty: **0 approved / 55 observed paths**.
 
@@ -78,15 +78,18 @@ The current register excludes identifiers, split/evaluation metadata, and label-
 
 ## 4. AI label authorship and human verification
 
-### Established only as owner assertions
+### Established as owner assertions
 
 1. AI generated the labels.
-2. The dataset owner personally verified the AI-generated labels.
+2. The dataset owner personally verified the AI-generated labels on a **sample basis**.
+3. The owner did not individually check all 1,500 labels.
 
 ### Not established by retained evidence
 
-- Whether every one of the 1,500 labels was individually checked.
-- Whether verification was record-by-record, sample-based, or aggregate.
+- Sample size and exact record IDs included in the sample.
+- Sampling method (random, stratified, convenience, risk-based, or other).
+- Class/scenario/split coverage and whether the sample was representative.
+- Whether verification was blind to AI labels/rationales.
 - The verification criteria and approved guideline version used at the time.
 - The dates/times of verification and trustworthy contemporaneous evidence for those times.
 - Which labels, if any, were corrected after verification and the history of those changes.
@@ -103,7 +106,7 @@ The next evidence gate is a controlled owner-supplied verification statement and
 
 | Item | Required clarification/evidence | If unavailable |
 |---|---|---|
-| Verification coverage | State whether all 1,500 labels were individually checked; distinguish full review from sampling | Record `NOT_KNOWN` or `NOT_RETAINED` |
+| Verification coverage | Sample-based review is confirmed; establish sample size, exact record IDs, selection method, and class/scenario/split coverage | Record `NOT_KNOWN` or `NOT_RETAINED`; do not imply all 1,500 were reviewed |
 | Verification criteria | Identify the actual rules/guideline used at the time and its version, if any | Do not substitute the current draft guideline |
 | Review artifacts | Existing notes, exports, checklists, or correction records with stable references and digests | Record absence; do not recreate historical logs |
 | Corrections | Identify whether any labels were changed and preserve before/after lineage | State no retained evidence or not known |
@@ -128,7 +131,7 @@ Do not create retroactive timestamps, prompts, reviewer identities, or per-recor
 | Direct proxy controls | EXCLUDE — enforced by current feature policy |
 | Cross-field semantic anomalies | OPEN — predicate-specific human review required |
 | AI label authorship | OWNER_ASSERTED |
-| Owner human verification | OWNER_ASSERTED; coverage and protocol not evidenced |
+| Owner human verification | OWNER_ASSERTED — sample-based only; sample size, selection method, and protocol not evidenced |
 | Independent annotation/adjudication | NOT ESTABLISHED |
 | Generation/label circularity | UNRESOLVED |
 | Approved model inputs | 0/55 |
