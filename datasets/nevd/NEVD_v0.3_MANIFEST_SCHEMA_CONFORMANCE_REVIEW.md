@@ -169,3 +169,7 @@ Expected canonical byte strings and SHA-256 values are fixed in the test code. N
 - It does not authenticate the producer, reviewer, clock source, evidence reference, or assertion author.
 - It does not verify external evidence storage, signatures, or operational JSONL snapshots.
 - No live manifest entries/timestamps/clock evidence created; v0.2 remains unchanged; model-input allowlist remains 0/55.
+
+### P5 CI correction record
+
+The first P5 validation attempt installed both pinned dependencies successfully but stopped at Python parsing because the UTF-8 expected-output fixture used a non-ASCII bytes literal. The fixture was corrected to encode the Unicode string explicitly as UTF-8 in commit `644070d84afd3452f7423709c90b379f24db112e`. This was a test-source defect, not a canonicalization mismatch. The corrected-head NEVD Dataset Validation run is pending at the time of this record; no P5 pass is claimed until that run completes successfully.
