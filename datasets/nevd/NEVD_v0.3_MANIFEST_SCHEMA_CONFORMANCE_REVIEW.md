@@ -1,6 +1,6 @@
 # NEVD v0.3 Manifest Schema — Mechanical Conformance Review
 
-**Status:** STANDARD VALIDATOR ADOPTED; SYNTHETIC SUPERSESSION GRAPH TESTS ADDED; CI verification pending.  
+**Status:** STANDARD VALIDATOR AND SYNTHETIC SUPERSESSION GRAPH TESTS PASS CI.  
 **Reviewed against:** owner-ratified manifest contract A–H, 2026-12-22.  
 **Scope:** JSON Schema representation and synthetic-only validation. No operational manifest entries and no source-data changes.
 
@@ -35,7 +35,7 @@ The self-test now includes positive and negative cases for:
 12. Invalid JSON Pointer escape and root pointer.
 13. Unexpected top-level and nested properties.
 
-The test output records each expected/actual result and fails the workflow on any mismatch.
+The test output records each expected/actual result and fails the workflow on any mismatch. Verified on commit `b575d2475b4979ab01a9024de4ed732caf1b6183`: 20/20 schema fixtures and 10/10 supersession graph fixtures passed in NEVD Dataset Validation run #51008131207.
 
 ## 2A. Cross-entry supersession graph fixtures
 
@@ -76,7 +76,7 @@ These remain separate implementation and evidence gates. The schema validator mu
 
 ## 5. Disposition and safety boundary
 
-- **Schema validation:** standard Draft 2020-12 validator; previous dedicated workflow run #51006880183 passed on commit `c78e75123a6284e87bf9a98fc4866db3f541900d`. New supersession graph tests require a fresh CI run.
+- **Schema and graph self-tests:** 20/20 schema fixtures and 10/10 supersession graph fixtures passed in NEVD Dataset Validation run #51008131207 on commit `b575d2475b4979ab01a9024de4ed732caf1b6183`.
 - **Operational manifest:** not authorized; do not create real entries or timestamps.
 - **Dataset:** v0.2 archive, records, labels, and splits remain immutable.
 - **Model-input allowlist:** remains 0/55.
@@ -86,3 +86,16 @@ These remain separate implementation and evidence gates. The schema validator mu
 ## 6. Historical correction record
 
 The earlier bounded checker correction at `0aad9730921ccb3ae0fe74ae713c7a32bcf001cc` added a manual `allOf` evaluator and negative VERIFIED fixtures. That implementation is superseded by the standard validator in this change. Its earlier CI status was not available at inspection time and is not treated as passing evidence.
+
+
+## 7. CI execution record — supersession fixtures
+
+- Commit: `b575d2475b4979ab01a9024de4ed732caf1b6183`.
+- Workflow: [NEVD Dataset Validation run #51008131207](https://github.com/NAEOS-foundation/naeos-intelligence/actions/runs/51008131207).
+- Overall result: `completed / success`.
+- Draft 2020-12 schema fixtures: 20 passed, 0 failed.
+- Supersession graph fixtures: 10 passed, 0 failed.
+- Archive validator, structural inventory, nested inventory, observed-shape validation, semantic profile, dependency installation, synthetic self-tests, and artifact publication: successful.
+- An earlier run on commit `e2b010d8c2be21556783628546783106cbcefb96` failed because of a literal newline escape in the newly added self-test call. The syntax defect was corrected in `b575d2475b4979ab01a9024de4ed732caf1b6183`; the successful run above verifies the correction.
+
+This CI result is limited to the stated synthetic and read-only workflow scope. It is not evidence of operational manifest validation or external provenance truth.
