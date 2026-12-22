@@ -2,13 +2,13 @@
 
 **Status:** READY FOR SOURCE-OWNER DISPATCH  
 **Date:** 2026-12-22  
-**Scope:** 13 Tier A candidate fields from P0.2/P0.3  
+**Scope:** 12 explicitly enumerated Tier A candidate fields; one-count discrepancy in P0.2 is unresolved  
 **Task target:** `label.validity` — VALID / INVALID / INDETERMINATE  
-**Current disposition:** all 13 candidates remain HOLD; 0 approved model inputs.
+**Current disposition:** 12 enumerated candidates remain HOLD; the reported 13th Tier A path is unidentified; 0 approved model inputs.
 
 ## 1. Purpose and dispatch rule
 
-This pack converts the P0.3 evidence gaps into precise requests to the accountable owners of the systems that originally produced the candidate values.
+This pack converts the P0.3 evidence gaps into precise requests for the 12 Tier A paths explicitly listed in the P0.2 field register. A reconciliation defect was found: P0.2 reports 13 Tier A fields, but its candidate-by-candidate table contains only 12 Tier A rows. The thirteenth path is not named in the source register and must not be guessed.
 
 Send each request only to an owner who can identify or attest to the relevant source system. Do not infer ownership from a field name, repository path, job title, or general familiarity with NAEOS. If no accountable owner can be identified, record `OWNER_NOT_IDENTIFIED` and escalate as a governance gap.
 
@@ -152,7 +152,7 @@ No state in this intake workflow overrides the manifest status vocabulary or cut
 - Evidence of identifier/scenario/template/class encoding => HOLD pending leakage review; reject if it creates target leakage or non-generalizable shortcut.
 - No retrospective timestamp fabrication or silent correction is permitted.
 
-## 7. Current request register
+## 7. Current request register — 12 identified paths
 
 | Candidate | Request ID | Owner | Dispatch status | Evidence status |
 |---|---|---|---|---|
@@ -169,7 +169,7 @@ No state in this intake workflow overrides the manifest status vocabulary or cut
 | `dependency.declared_version` | P0.4-11 | Unassigned | NOT_DISPATCHED | NOT_AVAILABLE |
 | `dependency.resolved_version` | P0.4-12 | Unassigned | NOT_DISPATCHED | NOT_AVAILABLE |
 
-**Register correction:** P0.2 contains 13 Tier A paths. The table above groups `execution.build_identity` and `execution.test_build_identity` separately but includes only 12 rows because the `execution.test_identity` path is a distinct candidate; the complete list is 12? Verify the P0.2 field register before dispatch and reconcile candidate count rather than silently dropping any field.
+**Unresolved source-register defect:** P0.2 summary states Tier A = 13, while its detailed table and the request register above enumerate exactly 12 Tier A paths. The 12 paths are separately listed; none has been combined or dropped. The thirteenth path is unidentified in the source document. Do not create a request for an assumed field. Reconcile the original normalized 55-path inventory and P0.2 tier assignments, then issue a versioned correction/addendum identifying the missing path or correcting the count. Until reconciliation, P0.4 dispatch scope is 12 known paths and one unresolved inventory discrepancy.
 
 ## 8. Current governance boundary
 
@@ -177,6 +177,7 @@ No state in this intake workflow overrides the manifest status vocabulary or cut
 - Tier B and Tier C remain HOLD.
 - Approved model inputs: 0.
 - No model-input projection, training, or benchmark scoring is authorized.
+- Dispatch is not yet ready for all claimed Tier A candidates: reconcile the 13-versus-12 discrepancy before declaring P0.4 complete.
 - NEVD v0.2 archive, records, labels, and split assignments remain unchanged.
 - No operational manifest entries or timestamps are created by this request pack.
 - PR #93 remains draft/open and unmerged.
