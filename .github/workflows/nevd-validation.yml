@@ -177,7 +177,9 @@ jobs:
             --output "${RUNNER_TEMP}/nevd-v0.3-schema-proposal-validation.json" \
             2>&1 | tee -a "${RUNNER_TEMP}/nevd-validation.log"
 
-      - name: Generate read-only semantic consistency profile and review queue
+      # Semantic profiling remains ephemeral: its label-stratified aggregates
+      # and row-level queue are not uploaded or copied into the public log.
+      - name: Generate private ephemeral semantic consistency profile and review queue
         shell: bash
         env:
           EXTRACT_DIR: ${{ steps.extract.outputs.extract_dir }}
@@ -187,7 +189,7 @@ jobs:
             --root "$EXTRACT_DIR" \
             --output "${RUNNER_TEMP}/nevd-semantic-profile.json" \
             --queue "${RUNNER_TEMP}/nevd-semantic-review-queue.jsonl" \
-            2>&1 | tee -a "${RUNNER_TEMP}/nevd-validation.log"
+            > /dev/null
 
       - name: Verify platform-scoped dependency lock and install
         shell: bash
@@ -242,7 +244,6 @@ jobs:
             ${{ runner.temp }}/nevd-audit-inventory.json
             ${{ runner.temp }}/nevd-deep-inventory.json
             ${{ runner.temp }}/nevd-v0.3-schema-proposal-validation.json
-            ${{ runner.temp }}/nevd-semantic-profile.json
             ${{ runner.temp }}/nevd-manifest-schema-self-test.json
           if-no-files-found: warn
           retention-days: 14
