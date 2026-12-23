@@ -128,7 +128,8 @@ jobs:
               output.write(f"validator_file={validator.name}\n")
               output.write(f"extract_dir={destination}\n")
           PY
-          sha256sum "$ARCHIVE_PATH" | tee "${RUNNER_TEMP}/nevd-validation.log"
+          sha256sum "$ARCHIVE_PATH" > "${RUNNER_TEMP}/nevd-archive.sha256"
+          echo "Archive digest recorded on the ephemeral runner."
 
       - name: Run packaged NEVD validator
         shell: bash
@@ -138,7 +139,8 @@ jobs:
         run: |
           set -euo pipefail
           cd "$VALIDATOR_DIR"
-          python3 "$VALIDATOR_FILE" 2>&1 | tee -a "${RUNNER_TEMP}/nevd-validation.log"
+          python3 "$VALIDATOR_FILE" > "${RUNNER_TEMP}/packaged-validator.log" 2>&1
+          echo "Packaged NEVD validator completed."
 
       - name: Generate read-only dataset audit inventory
         shell: bash
@@ -149,13 +151,15 @@ jobs:
           python3 scripts/nevd_audit_inventory.py \
             --root "$EXTRACT_DIR" \
             --output "${RUNNER_TEMP}/nevd-audit-inventory.json" \
-            2>&1 | tee -a "${RUNNER_TEMP}/nevd-validation.log"
+            > "${RUNNER_TEMP}/nevd-audit-inventory.log" 2>&1
+          echo "Read-only dataset audit inventory generated."
 
       - name: Test structural invariant failure is fail-closed
         shell: bash
         run: |
           set -euo pipefail
-          python3 scripts/test_nevd_audit_inventory.py
+          python3 scripts/test_nevd_audit_inventory.py > "${RUNNER_TEMP}/nevd-structural-regression.log" 2>&1
+          echo "Fail-closed structural regression test passed."
 
       - name: Generate exhaustive nested and array inventory
         shell: bash
@@ -163,7 +167,8 @@ jobs:
           EXTRACT_DIR: ${{ steps.extract.outputs.extract_dir }}
         run: |
           set -euo pipefail
-          python3 scripts/nevd_deep_inventory.py --root "$EXTRACT_DIR" --output "${RUNNER_TEMP}/nevd-deep-inventory.json" 2>&1 | tee -a "${RUNNER_TEMP}/nevd-validation.log"
+          python3 scripts/nevd_deep_inventory.py --root "$EXTRACT_DIR" --output "${RUNNER_TEMP}/nevd-deep-inventory.json" > "${RUNNER_TEMP}/nevd-deep-inventory.log" 2>&1
+          echo "Deep structural inventory generated."
 
       - name: Validate all records against non-normative v0.3 observed-shape proposal
         shell: bash
@@ -175,7 +180,8 @@ jobs:
             --root "$EXTRACT_DIR" \
             --schema datasets/nevd/NEVD_v0.3_record.schema.proposal.json \
             --output "${RUNNER_TEMP}/nevd-v0.3-schema-proposal-validation.json" \
-            2>&1 | tee -a "${RUNNER_TEMP}/nevd-validation.log"
+            > "${RUNNER_TEMP}/nevd-schema-proposal-validation.log" 2>&1
+          echo "Observed-shape proposal validation completed."
 
       # Semantic profiling remains ephemeral: its label-stratified aggregates
       # and row-level queue are not uploaded or copied into the public log.
@@ -232,17 +238,17 @@ jobs:
             --schema datasets/nevd/NEVD_v0.3_manifest_entry.schema.proposal.json \
             --self-test \
             --output "${RUNNER_TEMP}/nevd-manifest-schema-self-test.json" \
-            2>&1 | tee -a "${RUNNER_TEMP}/nevd-validation.log"
+            > "${RUNNER_TEMP}/nevd-manifest-self-test.log" 2>&1
+          echo "Synthetic manifest conformance tests completed."
 
       - name: Publish validation log and aggregate inventory only
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: nevd-validation-${{ github.run_id }}-${{ github.run_attempt }}
+          # Publish only non-record, synthetic/schema conformance summaries.
+          # Dataset inventories, semantic profiles, and execution logs remain ephemeral.
           path: |
-            ${{ runner.temp }}/nevd-validation.log
-            ${{ runner.temp }}/nevd-audit-inventory.json
-            ${{ runner.temp }}/nevd-deep-inventory.json
             ${{ runner.temp }}/nevd-v0.3-schema-proposal-validation.json
             ${{ runner.temp }}/nevd-manifest-schema-self-test.json
           if-no-files-found: warn
