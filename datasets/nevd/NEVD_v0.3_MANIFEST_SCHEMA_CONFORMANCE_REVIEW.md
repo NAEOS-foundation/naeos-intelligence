@@ -173,3 +173,20 @@ Expected canonical byte strings and SHA-256 values are fixed in the test code. N
 ### P5 CI correction record
 
 The first P5 validation attempt installed both pinned dependencies successfully but stopped at Python parsing because the UTF-8 expected-output fixture used a non-ASCII bytes literal. The fixture was corrected to encode the Unicode string explicitly as UTF-8 in commit `644070d84afd3452f7423709c90b379f24db112e`. This was a test-source defect, not a canonicalization mismatch. The corrected-head NEVD Dataset Validation run is pending at the time of this record; no P5 pass is claimed until that run completes successfully.
+
+
+## 10. Current-head CI reconciliation — 2026-12-23
+
+The earlier P5 correction note above is historical. The corrected validator and all synthetic-only self-tests have since passed on the current PR head:
+
+- PR head: `3250b262ffca0ad65089da62d2bc3e4e06f0a87b`.
+- NEVD Dataset Validation: [run 51260572636](https://github.com/NAEOS-foundation/naeos-intelligence/actions/runs/51260572636) — SUCCESS.
+- General CI: [run 51260572711](https://github.com/NAEOS-foundation/naeos-intelligence/actions/runs/51260572711) — SUCCESS.
+- Draft 2020-12 manifest schema fixtures: 20/20 passed.
+- Synthetic supersession graph fixtures: 12/12 passed, including missing-key rejection and the 1,200-entry linear chain.
+- RFC 8785 / SHA-256 fixtures: 6/6 passed.
+- Structural audit: 1,500 records, zero parse errors, all seven declared structural checks passed. A separate negative regression test confirms an invariant failure returns non-zero.
+- Dependency installation: the 20-distribution SHA-256 lock passed under the explicitly checked CPython 3.14 / Linux x86_64 runtime with `--require-hashes --only-binary=:all:`.
+- Artifact [17632208302](https://github.com/NAEOS-foundation/naeos-intelligence/actions/runs/51260572636) was downloaded and inspected: six aggregate/report files, no row-level review queue. ZIP SHA-256: `76b0cb8f355c7c4494538965aa233b106d82e368dd54ff8d73199afdfb373997`.
+
+These results supersede the pending status in the historical P5 correction record for the current PR head. They remain synthetic/read-only validation evidence only: no operational manifest entries, verified external provenance, semantic label approval, model-input qualification, benchmark release, or PR merge is authorized.
