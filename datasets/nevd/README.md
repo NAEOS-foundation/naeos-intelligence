@@ -20,13 +20,9 @@ The GitHub Actions workflow `.github/workflows/nevd-validation.yml`:
 6. Runs synthetic-only Draft 2020-12 manifest-schema, supersession, and RFC 8785/SHA-256 integrity fixtures.
 7. Publishes the validation log and aggregate reports only. The row-level semantic review queue is excluded from uploaded artifacts.
 
-Latest validation for PR #93 head `d1dae62a9b7da821170f5a74fb69287170ea12b6`:
+The [NEVD validation PR](https://github.com/NAEOS-foundation/naeos-intelligence/pull/93) is the source of truth for the latest head commit, workflow run IDs, artifact identifiers, and verification status.
 
-- NEVD Dataset Validation: [run #51256963970](https://github.com/NAEOS-foundation/naeos-intelligence/actions/runs/51256963970) — **success**.
-- General CI: [run #51256963969](https://github.com/NAEOS-foundation/naeos-intelligence/actions/runs/51256963969) — **success**.
-- Validation artifact SHA-256: `802d75757c6644e6f06367c95da4f3473eb699fb7379061d3af146ff3bb40674`.
-
-The updated artifact contains six aggregate/report files and no row-level review queue. An earlier artifact from run [#51016412600](https://github.com/NAEOS-foundation/naeos-intelligence/actions/runs/51016412600) exposed the row-level queue and remains accessible until 2027-01-05; the current workflow change does not retroactively remove it.
+The updated workflow artifact contains six aggregate/report files and no row-level review queue. An earlier artifact from run [#51016412600](https://github.com/NAEOS-foundation/naeos-intelligence/actions/runs/51016412600) exposed the row-level queue and remains accessible until 2027-01-05; the current workflow change does not retroactively remove it.
 
 ## Validation boundary
 
