@@ -83,7 +83,7 @@ jobs:
               seen_targets = set()
               total_uncompressed = 0
               for member in members:
-                  if not member.filename or "\\x00" in member.filename:
+                  if not member.filename or "\x00" in member.filename:
                       raise SystemExit("ZIP contains an empty or invalid member name")
                   target = (destination / member.filename).resolve()
                   if target != destination and destination not in target.parents:
