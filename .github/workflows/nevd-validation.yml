@@ -179,30 +179,40 @@ jobs:
             --queue "${RUNNER_TEMP}/nevd-semantic-review-queue.jsonl" \
             2>&1 | tee -a "${RUNNER_TEMP}/nevd-validation.log"
 
-      - name: Generate hash-locked dependency file
+      - name: Verify platform-scoped dependency lock and install
         shell: bash
         run: |
           set -euo pipefail
-          python3 -m pip install --disable-pip-version-check "pip-tools==7.7.0"
-          python3 -m piptools compile \
-            --generate-hashes \
-            --resolver=backtracking \
-            --output-file "${RUNNER_TEMP}/requirements-nevd-validator.lock" \
-            scripts/requirements-nevd-validator.txt
+          python3 - <<'PY'
+          import platform
+          import re
+          import sys
+          from pathlib import Path
 
-      - name: Publish generated dependency lock for review
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: nevd-dependency-lock-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/requirements-nevd-validator.lock
-          if-no-files-found: error
-          retention-days: 3
+          if sys.implementation.name != "cpython" or sys.version_info[:2] != (3, 14):
+              raise SystemExit("NEVD hash lock is scoped to CPython 3.14")
+          if sys.platform != "linux" or platform.machine() != "x86_64":
+              raise SystemExit("NEVD hash lock is scoped to Linux x86_64")
 
-      - name: Install hash-locked JSON Schema validator
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 -m pip install --disable-pip-version-check -r scripts/requirements-nevd-validator.txt
+          source = Path("scripts/requirements-nevd-validator.txt").read_text().splitlines()
+          lock = Path("scripts/requirements-nevd-validator.lock").read_text()
+          for raw in source:
+              requirement = raw.strip()
+              if not requirement or requirement.startswith("#"):
+                  continue
+              name_version = requirement.split("==", 1)
+              if len(name_version) != 2:
+                  raise SystemExit(f"Unpinned direct requirement: {requirement}")
+              name = name_version[0].split("[", 1)[0]
+              version = name_version[1]
+              pattern = re.compile(
+                  rf"^{re.escape(name)}(?:\\[[^]]+\\])?=={re.escape(version)} \\\\?$",
+                  re.MULTILINE,
+              )
+              if not pattern.search(lock):
+                  raise SystemExit(f"Direct requirement missing from lock: {requirement}")
+          PY
+          python3 -m pip install --disable-pip-version-check --require-hashes --only-binary=:all: -r scripts/requirements-nevd-validator.lock
 
       - name: Run synthetic-only temporal manifest schema conformance tests
         shell: bash
