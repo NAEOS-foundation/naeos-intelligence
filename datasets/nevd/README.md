@@ -17,8 +17,12 @@ The GitHub Actions workflow `.github/workflows/nevd-validation.yml`:
 3. Generates read-only record, nested-field, and array inventories.
 4. Checks all source records against the explicitly non-normative v0.3 observed-shape proposal using a bounded keyword checker.
 5. Generates an aggregate semantic consistency profile and a separate row-level review queue on the ephemeral runner.
-6. Runs synthetic-only Draft 2020-12 manifest-schema, supersession, and RFC 8785/SHA-256 integrity fixtures.
-7. Publishes the validation log and aggregate reports only. The row-level semantic review queue is excluded from uploaded artifacts.
+6. Runs a regression test proving structural invariant failures return a non-zero exit.
+7. Verifies the CPython 3.14 / Linux x86_64 runtime and installs 20 pinned runtime distributions using SHA-256 hashes (`--require-hashes --only-binary=:all:`).
+8. Runs synthetic-only Draft 2020-12 manifest-schema, supersession, and RFC 8785/SHA-256 integrity fixtures.
+9. Publishes the validation log and aggregate reports only. The row-level semantic review queue is excluded from uploaded artifacts.
+
+ZIP extraction is bounded: archive ≤25 MiB, ≤10,000 members, each member ≤25 MiB, total uncompressed content ≤100 MiB, and compression ratio ≤200:1. Traversal paths, duplicate targets, symlinks, and invalid member names are rejected before extraction.
 
 The [NEVD validation PR](https://github.com/NAEOS-foundation/naeos-intelligence/pull/93) is the source of truth for the latest head commit, workflow run IDs, artifact identifiers, and verification status.
 
