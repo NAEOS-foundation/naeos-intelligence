@@ -268,7 +268,7 @@ def main() -> int:
         "underspecified_schema_objects": report["underspecified_schema_objects"],
         "semantic_labels_approved": False,
     }, indent=2, ensure_ascii=False))
-    return 1 if parse_errors else 0
+    return 1 if not report["structural_checks_pass"] else 0
 
 
 if __name__ == "__main__":
