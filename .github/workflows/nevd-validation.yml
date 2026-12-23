@@ -12,6 +12,7 @@ on:
       - "scripts/nevd_manifest_schema_check.py"
       - "scripts/nevd_semantic_profile.py"
       - "scripts/requirements-nevd-validator.txt"
+      - "scripts/requirements-nevd-validator.lock"
       - ".github/workflows/nevd-validation.yml"
   push:
     branches: [main]
