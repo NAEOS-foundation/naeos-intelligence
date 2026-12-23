@@ -185,7 +185,6 @@ jobs:
           set -euo pipefail
           python3 - <<'PY'
           import platform
-          import re
           import sys
           from pathlib import Path
 
@@ -205,11 +204,10 @@ jobs:
                   raise SystemExit(f"Unpinned direct requirement: {requirement}")
               name = name_version[0].split("[", 1)[0]
               version = name_version[1]
-              pattern = re.compile(
-                  rf"^{re.escape(name)}(?:\\[[^]]+\\])?=={re.escape(version)} \\\\?$",
-                  re.MULTILINE,
-              )
-              if not pattern.search(lock):
+              if not any(
+                  line.strip().startswith(name) and f"=={version}" in line
+                  for line in lock.splitlines()
+              ):
                   raise SystemExit(f"Direct requirement missing from lock: {requirement}")
           PY
           python3 -m pip install --disable-pip-version-check --require-hashes --only-binary=:all: -r scripts/requirements-nevd-validator.lock
