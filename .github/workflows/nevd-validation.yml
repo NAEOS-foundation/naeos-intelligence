@@ -6,6 +6,7 @@ on:
     paths:
       - "datasets/nevd/**"
       - "scripts/nevd_audit_inventory.py"
+      - "scripts/test_nevd_audit_inventory.py"
       - "scripts/nevd_deep_inventory.py"
       - "scripts/nevd_validate_schema_proposal.py"
       - "scripts/nevd_manifest_schema_check.py"
@@ -146,6 +147,12 @@ jobs:
             --root "$EXTRACT_DIR" \
             --output "${RUNNER_TEMP}/nevd-audit-inventory.json" \
             2>&1 | tee -a "${RUNNER_TEMP}/nevd-validation.log"
+
+      - name: Test structural invariant failure is fail-closed
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/test_nevd_audit_inventory.py
 
       - name: Generate exhaustive nested and array inventory
         shell: bash
