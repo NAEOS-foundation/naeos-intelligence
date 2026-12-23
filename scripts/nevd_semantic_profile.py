@@ -182,7 +182,6 @@ def main() -> int:
         "parse_error_count": len(parse_errors),
         "parse_errors_sample": parse_errors[:20],
         "malformed_or_unrecognized_label_count": malformed_label_count,
-        "source_jsonl_sha256": digest(source),
         "label_counts": dict(sorted(label_counts.items())),
         "field_value_counts_by_label": {
             field: dict(sorted(counts.items()))
