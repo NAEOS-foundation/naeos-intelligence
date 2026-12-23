@@ -1,0 +1,255 @@
+name: NEVD Dataset Validation
+# P5: includes synthetic RFC 8785 canonicalization and integrity self-tests
+
+on:
+  pull_request:
+    paths:
+      - "datasets/nevd/**"
+      - "scripts/nevd_audit_inventory.py"
+      - "scripts/test_nevd_audit_inventory.py"
+      - "scripts/nevd_deep_inventory.py"
+      - "scripts/nevd_validate_schema_proposal.py"
+      - "scripts/nevd_manifest_schema_check.py"
+      - "scripts/nevd_semantic_profile.py"
+      - "scripts/requirements-nevd-validator.txt"
+      - "scripts/requirements-nevd-validator.lock"
+      - ".github/workflows/nevd-validation.yml"
+  push:
+    branches: [main]
+    paths:
+      - "datasets/nevd/**"
+      - "scripts/nevd_audit_inventory.py"
+      - "scripts/nevd_deep_inventory.py"
+      - "scripts/nevd_validate_schema_proposal.py"
+      - "scripts/nevd_manifest_schema_check.py"
+      - "scripts/nevd_semantic_profile.py"
+      - "scripts/test_nevd_audit_inventory.py"
+      - "scripts/requirements-nevd-validator.txt"
+      - "scripts/requirements-nevd-validator.lock"
+      - ".github/workflows/nevd-validation.yml"
+  workflow_dispatch:
+    inputs:
+      archive_path:
+        description: "Repository-relative path to the NEVD ZIP archive"
+        required: true
+        default: "datasets/nevd/NEVD_v0.2_foundation.zip"
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nevd-validation-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate-nevd:
+    name: Extract and validate NEVD archive
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Extract archive safely and locate validator
+        id: extract
+        env:
+          ARCHIVE_PATH: ${{ inputs.archive_path || 'datasets/nevd/NEVD_v0.2_foundation.zip' }}
+          EXTRACT_DIR: ${{ runner.temp }}/nevd-extracted
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import os
+          import pathlib
+          import stat
+          import zipfile
+
+          MAX_ARCHIVE_BYTES = 25 * 1024 * 1024
+          MAX_MEMBERS = 10000
+          MAX_MEMBER_BYTES = 25 * 1024 * 1024
+          MAX_TOTAL_UNCOMPRESSED_BYTES = 100 * 1024 * 1024
+          MAX_COMPRESSION_RATIO = 200
+
+          archive = pathlib.Path(os.environ["ARCHIVE_PATH"])
+          destination = pathlib.Path(os.environ["EXTRACT_DIR"]).resolve()
+          if not archive.is_file():
+              raise SystemExit(f"NEVD archive not found: {archive}")
+          if archive.stat().st_size > MAX_ARCHIVE_BYTES:
+              raise SystemExit("NEVD archive exceeds the compressed-size limit")
+          destination.mkdir(parents=True, exist_ok=True)
+
+          with zipfile.ZipFile(archive) as bundle:
+              members = bundle.infolist()
+              if len(members) > MAX_MEMBERS:
+                  raise SystemExit(f"ZIP member count exceeds limit: {len(members)}")
+
+              seen_targets = set()
+              total_uncompressed = 0
+              for member in members:
+                  if not member.filename or "\x00" in member.filename:
+                      raise SystemExit("ZIP contains an empty or invalid member name")
+                  target = (destination / member.filename).resolve()
+                  if target != destination and destination not in target.parents:
+                      raise SystemExit(f"Unsafe ZIP member path: {member.filename}")
+                  if target in seen_targets:
+                      raise SystemExit(f"Duplicate ZIP member target: {member.filename}")
+                  seen_targets.add(target)
+
+                  unix_mode = (member.external_attr >> 16) & 0o170000
+                  if unix_mode == stat.S_IFLNK:
+                      raise SystemExit(f"ZIP symlink members are not allowed: {member.filename}")
+                  if member.file_size > MAX_MEMBER_BYTES:
+                      raise SystemExit(f"ZIP member exceeds size limit: {member.filename}")
+                  total_uncompressed += member.file_size
+                  if total_uncompressed > MAX_TOTAL_UNCOMPRESSED_BYTES:
+                      raise SystemExit("ZIP total uncompressed size exceeds limit")
+                  if member.file_size and member.compress_size == 0:
+                      raise SystemExit(f"ZIP member has invalid compressed size: {member.filename}")
+                  if member.compress_size and member.file_size > member.compress_size * MAX_COMPRESSION_RATIO:
+                      raise SystemExit(f"ZIP member compression ratio exceeds limit: {member.filename}")
+
+              bad = bundle.testzip()
+              if bad:
+                  raise SystemExit(f"ZIP CRC check failed at: {bad}")
+              bundle.extractall(destination)
+
+          validators = sorted(destination.rglob("validate_nevd.py"))
+          if len(validators) != 1:
+              raise SystemExit(
+                  f"Expected exactly one validate_nevd.py, found {len(validators)}"
+              )
+          validator = validators[0]
+          print(f"Extracted archive: {archive}")
+          print(f"Validator: {validator}")
+          print(f"Validator working directory: {validator.parent}")
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              output.write(f"validator_dir={validator.parent}\n")
+              output.write(f"validator_file={validator.name}\n")
+              output.write(f"extract_dir={destination}\n")
+          PY
+          sha256sum "$ARCHIVE_PATH" > "${RUNNER_TEMP}/nevd-archive.sha256"
+          echo "Archive digest recorded on the ephemeral runner."
+
+      - name: Run packaged NEVD validator
+        shell: bash
+        env:
+          VALIDATOR_DIR: ${{ steps.extract.outputs.validator_dir }}
+          VALIDATOR_FILE: ${{ steps.extract.outputs.validator_file }}
+        run: |
+          set -euo pipefail
+          cd "$VALIDATOR_DIR"
+          python3 "$VALIDATOR_FILE" > "${RUNNER_TEMP}/packaged-validator.log" 2>&1
+          echo "Packaged NEVD validator completed."
+
+      - name: Generate read-only dataset audit inventory
+        shell: bash
+        env:
+          EXTRACT_DIR: ${{ steps.extract.outputs.extract_dir }}
+        run: |
+          set -euo pipefail
+          python3 scripts/nevd_audit_inventory.py \
+            --root "$EXTRACT_DIR" \
+            --output "${RUNNER_TEMP}/nevd-audit-inventory.json" \
+            > "${RUNNER_TEMP}/nevd-audit-inventory.log" 2>&1
+          echo "Read-only dataset audit inventory generated."
+
+      - name: Test structural invariant failure is fail-closed
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/test_nevd_audit_inventory.py > "${RUNNER_TEMP}/nevd-structural-regression.log" 2>&1
+          echo "Fail-closed structural regression test passed."
+
+      - name: Generate exhaustive nested and array inventory
+        shell: bash
+        env:
+          EXTRACT_DIR: ${{ steps.extract.outputs.extract_dir }}
+        run: |
+          set -euo pipefail
+          python3 scripts/nevd_deep_inventory.py --root "$EXTRACT_DIR" --output "${RUNNER_TEMP}/nevd-deep-inventory.json" > "${RUNNER_TEMP}/nevd-deep-inventory.log" 2>&1
+          echo "Deep structural inventory generated."
+
+      - name: Validate all records against non-normative v0.3 observed-shape proposal
+        shell: bash
+        env:
+          EXTRACT_DIR: ${{ steps.extract.outputs.extract_dir }}
+        run: |
+          set -euo pipefail
+          python3 scripts/nevd_validate_schema_proposal.py \
+            --root "$EXTRACT_DIR" \
+            --schema datasets/nevd/NEVD_v0.3_record.schema.proposal.json \
+            --output "${RUNNER_TEMP}/nevd-v0.3-schema-proposal-validation.json" \
+            > "${RUNNER_TEMP}/nevd-schema-proposal-validation.log" 2>&1
+          echo "Observed-shape proposal validation completed."
+
+      # Semantic profiling remains ephemeral: its label-stratified aggregates
+      # and row-level queue are not uploaded or copied into the public log.
+      - name: Generate private ephemeral semantic consistency profile and review queue
+        shell: bash
+        env:
+          EXTRACT_DIR: ${{ steps.extract.outputs.extract_dir }}
+        run: |
+          set -euo pipefail
+          python3 scripts/nevd_semantic_profile.py \
+            --root "$EXTRACT_DIR" \
+            --output "${RUNNER_TEMP}/nevd-semantic-profile.json" \
+            --queue "${RUNNER_TEMP}/nevd-semantic-review-queue.jsonl" \
+            > /dev/null
+
+      - name: Verify platform-scoped dependency lock and install
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import platform
+          import sys
+          from pathlib import Path
+
+          if sys.implementation.name != "cpython" or sys.version_info[:2] != (3, 14):
+              raise SystemExit("NEVD hash lock is scoped to CPython 3.14")
+          if sys.platform != "linux" or platform.machine() != "x86_64":
+              raise SystemExit("NEVD hash lock is scoped to Linux x86_64")
+
+          source = Path("scripts/requirements-nevd-validator.txt").read_text().splitlines()
+          lock = Path("scripts/requirements-nevd-validator.lock").read_text()
+          for raw in source:
+              requirement = raw.strip()
+              if not requirement or requirement.startswith("#"):
+                  continue
+              name_version = requirement.split("==", 1)
+              if len(name_version) != 2:
+                  raise SystemExit(f"Unpinned direct requirement: {requirement}")
+              name = name_version[0].split("[", 1)[0]
+              version = name_version[1]
+              if not any(
+                  line.strip().startswith(name) and f"=={version}" in line
+                  for line in lock.splitlines()
+              ):
+                  raise SystemExit(f"Direct requirement missing from lock: {requirement}")
+          PY
+          python3 -m pip install --disable-pip-version-check --require-hashes --only-binary=:all: -r scripts/requirements-nevd-validator.lock
+
+      - name: Run synthetic-only temporal manifest schema conformance tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/nevd_manifest_schema_check.py \
+            --schema datasets/nevd/NEVD_v0.3_manifest_entry.schema.proposal.json \
+            --self-test \
+            --output "${RUNNER_TEMP}/nevd-manifest-schema-self-test.json" \
+            > "${RUNNER_TEMP}/nevd-manifest-self-test.log" 2>&1
+          echo "Synthetic manifest conformance tests completed."
+
+      - name: Publish schema and synthetic conformance reports only
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: nevd-validation-${{ github.run_id }}-${{ github.run_attempt }}
+          # Publish only non-record, synthetic/schema conformance summaries.
+          # Dataset inventories, semantic profiles, and execution logs remain ephemeral.
+          path: |
+            ${{ runner.temp }}/nevd-v0.3-schema-proposal-validation.json
+            ${{ runner.temp }}/nevd-manifest-schema-self-test.json
+          if-no-files-found: warn
+          retention-days: 14
