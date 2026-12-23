@@ -179,7 +179,26 @@ jobs:
             --queue "${RUNNER_TEMP}/nevd-semantic-review-queue.jsonl" \
             2>&1 | tee -a "${RUNNER_TEMP}/nevd-validation.log"
 
-      - name: Install pinned JSON Schema validator
+      - name: Generate hash-locked dependency file
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m pip install --disable-pip-version-check "pip-tools==7.7.0"
+          python3 -m piptools compile \
+            --generate-hashes \
+            --resolver=backtracking \
+            --output-file "${RUNNER_TEMP}/requirements-nevd-validator.lock" \
+            scripts/requirements-nevd-validator.txt
+
+      - name: Publish generated dependency lock for review
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: nevd-dependency-lock-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/requirements-nevd-validator.lock
+          if-no-files-found: error
+          retention-days: 3
+
+      - name: Install hash-locked JSON Schema validator
         shell: bash
         run: |
           set -euo pipefail
