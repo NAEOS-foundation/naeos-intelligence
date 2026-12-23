@@ -160,7 +160,7 @@ jobs:
             --output "${RUNNER_TEMP}/nevd-manifest-schema-self-test.json" \
             2>&1 | tee -a "${RUNNER_TEMP}/nevd-validation.log"
 
-      - name: Publish validation log and inventory
+      - name: Publish validation log and aggregate inventory only
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
@@ -171,7 +171,6 @@ jobs:
             ${{ runner.temp }}/nevd-deep-inventory.json
             ${{ runner.temp }}/nevd-v0.3-schema-proposal-validation.json
             ${{ runner.temp }}/nevd-semantic-profile.json
-            ${{ runner.temp }}/nevd-semantic-review-queue.jsonl
             ${{ runner.temp }}/nevd-manifest-schema-self-test.json
           if-no-files-found: warn
           retention-days: 14
