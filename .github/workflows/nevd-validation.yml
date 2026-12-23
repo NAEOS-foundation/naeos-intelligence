@@ -58,22 +58,56 @@ jobs:
           python3 - <<'PY'
           import os
           import pathlib
+          import stat
           import zipfile
+
+          MAX_ARCHIVE_BYTES = 25 * 1024 * 1024
+          MAX_MEMBERS = 10000
+          MAX_MEMBER_BYTES = 25 * 1024 * 1024
+          MAX_TOTAL_UNCOMPRESSED_BYTES = 100 * 1024 * 1024
+          MAX_COMPRESSION_RATIO = 200
 
           archive = pathlib.Path(os.environ["ARCHIVE_PATH"])
           destination = pathlib.Path(os.environ["EXTRACT_DIR"]).resolve()
           if not archive.is_file():
               raise SystemExit(f"NEVD archive not found: {archive}")
+          if archive.stat().st_size > MAX_ARCHIVE_BYTES:
+              raise SystemExit("NEVD archive exceeds the compressed-size limit")
           destination.mkdir(parents=True, exist_ok=True)
 
           with zipfile.ZipFile(archive) as bundle:
-              bad = bundle.testzip()
-              if bad:
-                  raise SystemExit(f"ZIP CRC check failed at: {bad}")
-              for member in bundle.infolist():
+              members = bundle.infolist()
+              if len(members) > MAX_MEMBERS:
+                  raise SystemExit(f"ZIP member count exceeds limit: {len(members)}")
+
+              seen_targets = set()
+              total_uncompressed = 0
+              for member in members:
+                  if not member.filename or "\\x00" in member.filename:
+                      raise SystemExit("ZIP contains an empty or invalid member name")
                   target = (destination / member.filename).resolve()
                   if target != destination and destination not in target.parents:
                       raise SystemExit(f"Unsafe ZIP member path: {member.filename}")
+                  if target in seen_targets:
+                      raise SystemExit(f"Duplicate ZIP member target: {member.filename}")
+                  seen_targets.add(target)
+
+                  unix_mode = (member.external_attr >> 16) & 0o170000
+                  if unix_mode == stat.S_IFLNK:
+                      raise SystemExit(f"ZIP symlink members are not allowed: {member.filename}")
+                  if member.file_size > MAX_MEMBER_BYTES:
+                      raise SystemExit(f"ZIP member exceeds size limit: {member.filename}")
+                  total_uncompressed += member.file_size
+                  if total_uncompressed > MAX_TOTAL_UNCOMPRESSED_BYTES:
+                      raise SystemExit("ZIP total uncompressed size exceeds limit")
+                  if member.file_size and member.compress_size == 0:
+                      raise SystemExit(f"ZIP member has invalid compressed size: {member.filename}")
+                  if member.compress_size and member.file_size > member.compress_size * MAX_COMPRESSION_RATIO:
+                      raise SystemExit(f"ZIP member compression ratio exceeds limit: {member.filename}")
+
+              bad = bundle.testzip()
+              if bad:
+                  raise SystemExit(f"ZIP CRC check failed at: {bad}")
               bundle.extractall(destination)
 
           validators = sorted(destination.rglob("validate_nevd.py"))
