@@ -158,37 +158,37 @@ func (o *Orchestrator) Run(ctx context.Context, clientID, requestID, purpose, ex
 
 		var verificationErr error
 		if o.VerificationEngine != nil {
-			vr, verifyErr := o.VerificationEngine.Verify(ctx, requestID, string(classResult.Intent), string(plan.Intent))
-			if verifyErr != nil {
-				verificationErr = fmt.Errorf("verify orchestration result: %w", verifyErr)
+			comparison, compareErr := o.VerificationEngine.Compare(ctx, requestID, string(classResult.Intent), string(plan.Intent))
+			if compareErr != nil {
+				verificationErr = fmt.Errorf("compare orchestration intent consistency: %w", compareErr)
 				events = append(events, evidence.Event{
-					EventType: "orchestration.verification_error",
+					EventType: "orchestration.intent_consistency_check_error",
 					ActorType: "system",
 					ActorID:   "verification",
-					Message:   fmt.Sprintf("error=%s", verifyErr),
+					Message:   fmt.Sprintf("error=%s", compareErr),
 				})
 			} else {
 				events = append(events, evidence.Event{
-					EventType:     "orchestration.verified",
+					EventType:     "orchestration.intent_consistency_checked",
 					ActorType:     "system",
 					ActorID:       "verification",
-					Message:       fmt.Sprintf("result=%s expected=%s observed=%s", vr.Result, vr.ExpectedOutcome, vr.ObservedOutcome),
-					CorrelationID: vr.VerificationID,
+					Message:       fmt.Sprintf("scope=intent_consistency consistency=%s expected=%s observed=%s execution_verified=false", comparison.Consistency, comparison.ExpectedOutcome, comparison.ObservedOutcome),
+					CorrelationID: comparison.ComparisonID,
 				})
-				if vr.Result != verification.ResultVerified {
-					verificationErr = fmt.Errorf("verification %s: expected %q, observed %q", vr.Result, vr.ExpectedOutcome, vr.ObservedOutcome)
+				if comparison.Consistency != verification.ConsistencyMatched {
+					verificationErr = fmt.Errorf("intent consistency %s: expected %q, observed %q", comparison.Consistency, comparison.ExpectedOutcome, comparison.ObservedOutcome)
 				}
 			}
 		}
 
-		// A failed or inconclusive verification is durably recorded, but it
+		// A failed or inconclusive intent-consistency check is durably recorded, but it
 		// must never be represented as a completed orchestration.
 		if verificationErr == nil {
 			events = append(events, evidence.Event{
 				EventType: "orchestration.completed",
 				ActorType: "system",
 				ActorID:   "orchestrator",
-				Message:   fmt.Sprintf("intent=%s allowed=%v", classResult.Intent, rtResult.Allowed),
+				Message:   fmt.Sprintf("scope=read_only_orchestration intent=%s allowed=%v execution_performed=false", classResult.Intent, rtResult.Allowed),
 			})
 		}
 		if err := o.EvidenceStore.RecordEvents(ctx, clientID, requestID, events); err != nil {
@@ -201,7 +201,7 @@ func (o *Orchestrator) Run(ctx context.Context, clientID, requestID, purpose, ex
 
 	// The in-memory completion marker must never precede durable evidence.
 	if o.Audit != nil {
-		_ = o.Audit.Record(requestID, "orchestration.completed", fmt.Sprintf("intent=%s allowed=%v", classResult.Intent, rtResult.Allowed))
+		_ = o.Audit.Record(requestID, "orchestration.completed", fmt.Sprintf("scope=read_only_orchestration intent=%s allowed=%v execution_performed=false", classResult.Intent, rtResult.Allowed))
 	}
 
 	return PipelineResult{

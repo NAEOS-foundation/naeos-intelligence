@@ -380,7 +380,7 @@ func TestOrchestrator_Run_RecordsCompletionLast(t *testing.T) {
 	}
 }
 
-func TestOrchestrator_Run_PersistsVerificationCorrelationID(t *testing.T) {
+func TestOrchestrator_Run_PersistsIntentConsistencyCorrelationID(t *testing.T) {
 	recorder := &fakeEvidenceRecorder{}
 	o := NewOrchestratorWithEvidence(
 		&fakeClassifier{intent: classifier.IntentRepositoryAnalysis},
@@ -394,14 +394,22 @@ func TestOrchestrator_Run_PersistsVerificationCorrelationID(t *testing.T) {
 		t.Fatalf("Run() error = %v", err)
 	}
 	for _, event := range recorder.records {
-		if event.EventType == "orchestration.verified" {
+		if event.EventType == "orchestration.intent_consistency_checked" {
+			if !strings.Contains(event.Message, "scope=intent_consistency") ||
+				!strings.Contains(event.Message, "consistency=matched") ||
+				!strings.Contains(event.Message, "execution_verified=false") {
+				t.Fatalf("intent-consistency evidence overstates its scope: %q", event.Message)
+			}
+			if strings.Contains(event.Message, "result=verified") || strings.Contains(event.Message, "execution_id") {
+				t.Fatalf("intent-consistency evidence contains execution-verification semantics: %q", event.Message)
+			}
 			if !evidenceIDLooksLikeUUID(event.CorrelationID) {
-				t.Fatalf("verification correlation ID = %q, want UUID", event.CorrelationID)
+				t.Fatalf("intent-consistency correlation ID = %q, want UUID", event.CorrelationID)
 			}
 			return
 		}
 	}
-	t.Fatal("orchestration.verified evidence event was not persisted")
+	t.Fatal("orchestration.intent_consistency_checked evidence event was not persisted")
 }
 
 func evidenceIDLooksLikeUUID(value string) bool {
@@ -426,17 +434,17 @@ func TestOrchestrator_Run_FailsClosedWhenVerificationFails(t *testing.T) {
 
 	result, err := o.Run(context.Background(), "client-a", "req-1", "purpose", "analysis_only", nil, nil, model.Request{}, nil)
 	if err == nil {
-		t.Fatal("Run() succeeded despite failed verification")
+		t.Fatal("Run() succeeded despite failed intent-consistency check")
 	}
 	if result.RequestID != "" {
 		t.Fatalf("Run() result = %+v, want empty result", result)
 	}
 	var sawFailedVerification, sawCompletion bool
 	for _, event := range recorder.records {
-		if event.EventType == "orchestration.verified" && strings.Contains(event.Message, "result=failed") {
+		if event.EventType == "orchestration.intent_consistency_checked" && strings.Contains(event.Message, "consistency=mismatched") {
 			sawFailedVerification = true
 			if event.CorrelationID == "" {
-				t.Error("failed verification evidence has no correlation ID")
+				t.Error("failed intent-consistency check evidence has no correlation ID")
 			}
 		}
 		if event.EventType == "orchestration.completed" {
@@ -444,13 +452,13 @@ func TestOrchestrator_Run_FailsClosedWhenVerificationFails(t *testing.T) {
 		}
 	}
 	if !sawFailedVerification {
-		t.Fatal("failed verification was not durably recorded")
+		t.Fatal("failed intent-consistency check was not durably recorded")
 	}
 	if sawCompletion {
-		t.Fatal("failed verification was incorrectly recorded as completed")
+		t.Fatal("failed intent-consistency check was incorrectly recorded as completed")
 	}
 	if len(o.Audit.Events()) != 0 {
-		t.Fatal("in-memory completion marker was recorded after failed verification")
+		t.Fatal("in-memory completion marker was recorded after failed intent-consistency check")
 	}
 }
 
