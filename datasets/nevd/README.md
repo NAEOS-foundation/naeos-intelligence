@@ -20,13 +20,13 @@ The GitHub Actions workflow `.github/workflows/nevd-validation.yml`:
 6. Runs a regression test proving structural invariant failures return a non-zero exit.
 7. Verifies the CPython 3.14 / Linux x86_64 runtime and installs 20 pinned runtime distributions using SHA-256 hashes (`--require-hashes --only-binary=:all:`).
 8. Runs synthetic-only Draft 2020-12 manifest-schema, supersession, and RFC 8785/SHA-256 integrity fixtures.
-9. Publishes the validation log and aggregate reports only. The row-level semantic review queue is excluded from uploaded artifacts.
+9. Uploads the two JSON reports explicitly listed by the workflow: `nevd-v0.3-schema-proposal-validation.json` and `nevd-manifest-schema-self-test.json`. The validation log, dataset inventories, semantic profile, and row-level review queue remain on the ephemeral runner and are not uploaded.
 
 ZIP extraction is bounded: archive ≤25 MiB, ≤10,000 members, each member ≤25 MiB, total uncompressed content ≤100 MiB, and compression ratio ≤200:1. Traversal paths, duplicate targets, symlinks, and invalid member names are rejected before extraction.
 
 The [NEVD validation PR](https://github.com/NAEOS-foundation/naeos-intelligence/pull/93) is the source of truth for the latest head commit, workflow run IDs, artifact identifiers, and verification status.
 
-The updated workflow artifact contains six aggregate/report files and no row-level review queue. An earlier artifact from run [#51016412600](https://github.com/NAEOS-foundation/naeos-intelligence/actions/runs/51016412600) exposed the row-level queue and remains accessible until 2027-01-05; the current workflow change does not retroactively remove it.
+The workflow uploads one artifact bundle containing the two JSON report paths listed above. The historical artifact for run [#51016412600](https://github.com/NAEOS-foundation/naeos-intelligence/actions/runs/51016412600) was not present in the GitHub Actions artifacts API when checked on 2026-12-28; this README therefore makes no claim that the historical artifact remains downloadable. Check the run's current artifact listing before relying on historical evidence.
 
 ## Validation boundary
 
