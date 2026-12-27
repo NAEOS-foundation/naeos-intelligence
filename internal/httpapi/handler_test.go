@@ -103,6 +103,21 @@ func TestSupabaseSubjectOwnsIntelligenceRequestsNotClientID(t *testing.T) {
 	}
 }
 
+func TestClientOnlyPrincipalRejectedAtProtectedAPI(t *testing.T) {
+	auth := Authenticator{Verifier: fakeVerifier{principal: Principal{
+		ClientID: "service-client",
+		Scopes:   map[string]bool{"intelligence:write": true},
+	}}}
+	h := NewHandler(NewMemoryStore(), auth, ratelimit.NewLimiter(100, 100), MustTestValidator(), nil)
+	r := jsonRequest(http.MethodPost, "/api/v1/intelligence/requests", `{"purpose":"client-only identity","execution_mode":"analysis_only"}`)
+	r.Header.Set("Authorization", "Bearer fake")
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, r)
+	if rec.Code != http.StatusUnauthorized {
+		t.Fatalf("status=%d, want 401 for client-only principal: %s", rec.Code, rec.Body.String())
+	}
+}
+
 func TestInsufficientScopeRejected(t *testing.T) {
 	auth := Authenticator{Verifier: fakeVerifier{principal: Principal{Issuer: "https://issuer.example/auth/v1", Subject: "user-a", ClientID: "client-a", Scopes: map[string]bool{"intelligence:read": true}}}}
 	h := NewHandler(NewMemoryStore(), auth, ratelimit.NewLimiter(100, 100), MustTestValidator(), nil)

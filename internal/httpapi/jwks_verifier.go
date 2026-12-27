@@ -121,8 +121,8 @@ func (v *JWKSVerifier) Verify(ctx context.Context, token string) (Principal, err
 	}
 	subject := claims.Subject
 	clientID := strings.TrimSpace(claims.ClientID)
-	if strings.TrimSpace(subject) == "" && clientID == "" {
-		return Principal{}, errors.New("JWT has no subject or client identity")
+	if strings.TrimSpace(subject) == "" {
+		return Principal{}, errors.New("JWT has no human subject")
 	}
 	scopes := make(map[string]bool)
 	for _, scope := range strings.Fields(claims.Scope) {
