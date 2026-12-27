@@ -16,10 +16,10 @@ func TestPrincipalOwnerIDSeparatesHumanSubjectFromClientIdentity(t *testing.T) {
 	}
 }
 
-func TestPrincipalOwnerIDPreservesClientOnlyLegacyOwnership(t *testing.T) {
+func TestPrincipalOwnerIDRejectsClientOnlyIdentity(t *testing.T) {
 	principal := Principal{ClientID: "legacy-service-client"}
-	if got, want := principal.OwnerID(), "legacy-service-client"; got != want {
-		t.Fatalf("OwnerID()=%q, want %q", got, want)
+	if got := principal.OwnerID(); got != "" {
+		t.Fatalf("OwnerID()=%q, want empty for client-only identity", got)
 	}
 }
 

@@ -13,8 +13,8 @@ type Principal struct {
 	Issuer  string
 	Subject string
 
-	// ClientID remains separate for OAuth/service-client identity and backward
-	// compatibility with existing client-only tokens.
+	// ClientID remains separate for OAuth/service-client identity. It is never
+	// used as a substitute for the human subject in this API boundary.
 	ClientID string
 	Scopes   map[string]bool
 }
@@ -29,16 +29,10 @@ func (p Principal) ApproverID() string {
 }
 
 func (p Principal) OwnerID() string {
-	subject := p.Subject
-	issuer := p.Issuer
-	if strings.TrimSpace(subject) != "" {
-		if strings.TrimSpace(issuer) == "" {
-			return ""
-		}
-		return "user:" + base64.RawURLEncoding.EncodeToString([]byte(issuer)) + ":" + base64.RawURLEncoding.EncodeToString([]byte(subject))
+	if strings.TrimSpace(p.Issuer) == "" || strings.TrimSpace(p.Subject) == "" {
+		return ""
 	}
-	// Preserve existing storage ownership keys for client-only tokens.
-	return strings.TrimSpace(p.ClientID)
+	return "user:" + base64.RawURLEncoding.EncodeToString([]byte(p.Issuer)) + ":" + base64.RawURLEncoding.EncodeToString([]byte(p.Subject))
 }
 
 type principalKey struct{}

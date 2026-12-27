@@ -1,4 +1,4 @@
-# Phase 5 IAM — MVP Decision Brief
+# ADR-005: Supabase Auth as the hosted NAEOS Identity Provider
 
 **Document ID:** NAEOS-INT-IAM-BRIEF-001  
 **Version:** 0.1.0  
@@ -9,65 +9,70 @@
 **Status:** Draft for maintainer decision — not an accepted ADR  
 **Related:** `PHASE-05-IAM-DECISION-WORKSHEET.md`, `API-CONTRACT.md`, `SECURITY-REQUIREMENTS.md`, `REQUIREMENT-TRACEABILITY-MATRIX.md`, [ADR-0003](../adr/20261110-single-tenant-mvp-baseline.md)
 
-> This brief provides options and provisional recommendations for the remaining IAM decisions. The MVP tenancy baseline is recorded in accepted ADR-0003; that decision does not close other IAM items or authorize provider-specific implementation.
-**Status:** Partially accepted — IAM-01 and IAM-02 accepted; `naeos-crm-production` selected as IdP; IAM-03 through IAM-14 remain open  
-**Related:** `PHASE-05-IAM-DECISION-WORKSHEET.md`, `API-CONTRACT.md`, `SECURITY-REQUIREMENTS.md`, `REQUIREMENT-TRACEABILITY-MATRIX.md`
-> This brief remains a decision aid, not a complete accepted IAM specification. The maintainer has accepted Supabase Auth session JWTs with RS256 for IAM-01 and selected the `naeos-crm-production` project (`oruykkehukoiipldzcvc`, Singapore) as the hosted IdP for IAM-02. The `naeos.db` project (`kqmhpsftijskesjdovjm`, Tokyo) remains the NAEOS Intelligence database. IAM-03 through IAM-14 remain open. See `ADR-005-SUPABASE-AUTH-HOSTED-IDP.md`. Provider-specific production activation remains gated.
+## Context
 
-## 1. Decision objective
+NAEOS Intelligence already has a provider-neutral `TokenVerifier` boundary and an RS256-only JWKS verifier. The repository does not establish a complete first-party token issuer. The maintainer selected a hosted identity provider and explicitly chose Supabase.
 
 Select a minimal, auditable identity and access-control baseline for NAEOS Intelligence early access. The accepted deployment baseline isolates each partner in a distinct deployment and data boundary; shared claims-based multi-tenancy is deferred.
 
-## 2. Constraints and decision principles
+## Decisions
 
-- The MVP currently exposes read-only analysis behavior; do not introduce operational approval or consequential execution through IAM work.
-- Security-critical behavior must fail closed and be testable in CI.
-- Separate end-user/service principal identity from OAuth client identity.
-- Do not trust identity or tenant values supplied through arbitrary headers or request payloads.
-- Provider-specific code and requirements status changes remain gated on maintainer-approved decisions.
-- Recommendations below are provisional; operating model, partner onboarding, deployment topology, and threat model can change them.
+### IAM-01 — Protocol and token format
 
-## 3. Decision options and provisional recommendations
+Accepted: use Supabase Auth session access JWTs as bearer credentials for human-user access to NAEOS APIs. Accept RS256 only at the NAEOS Intelligence verifier boundary. Do not accept HS256 or algorithm negotiation.
 
-### IAM-01 — Authentication protocol and token format
+This decision does not authorize using Supabase API keys as user access tokens. Publishable keys identify the client application; they are not substitutes for a user's access JWT. Secret keys remain server-only and must never be used as user bearer tokens.
 
-| Option | Benefits | Costs / risks |
-|---|---|---|
-| OIDC/OAuth 2.0 with signed JWT access tokens | Broad ecosystem support; local signature validation; interoperable clients | Correct claim validation, key rotation, revocation and token lifetime policy required |
-| OAuth 2.0 opaque token with introspection | Centralized revocation and policy | Runtime dependency/latency; availability and cache policy complexity |
-| Service-specific signed credentials | Simple for tightly controlled machine integrations | Poorer interoperability; bespoke lifecycle and security burden |
+### IAM-02 — Identity provider
 
-**Provisional recommendation:** Prefer standard OIDC/OAuth 2.0 JWT access tokens for a partner-facing pilot only if the issuer supports required validation and lifecycle controls. Evaluate opaque introspection if prompt revocation is a requirement. Avoid bespoke credentials absent a compelling constraint.
+Accepted: use hosted Supabase Auth. Do not build a custom NAEOS token issuer or manage a NAEOS-owned private signing key for this integration.
 
-**Maintainer decision:** Open; defer exact token format until a partner/deployment model is known.
-**Maintainer decision:** Accepted — Supabase Auth session access JWT; RS256 allowlist. See `ADR-005-SUPABASE-AUTH-HOSTED-IDP.md`.
+Selected IdP project: `naeos-crm-production` (`oruykkehukoiipldzcvc`, Singapore). The `naeos.db` project (`kqmhpsftijskesjdovjm`, Tokyo) remains the NAEOS Intelligence database and is not the token issuer. This selection keeps CRM's native Auth/Data API trust boundary within one Supabase project while allowing NAEOS Intelligence to verify CRM-issued tokens through the issuer's public JWKS. The exact issuer/audience contract still requires real-token verification under IAM-03. Do not configure production issuer/JWKS environment variables until the signing key, JWKS, token claims, and remaining IAM gates are verified.
 
-### IAM-02 — Identity provider / issuer authority
+## Current implementation evidence
 
-| Option | Benefits | Costs / risks |
-|---|---|---|
-| Existing organization or partner IdP | Reduces NAEOS identity operations; may fit pilot partners | Multiple issuers and onboarding variance |
-| NAEOS-managed hosted IdP | Consistent onboarding and policy control | Operational ownership, availability, cost, account recovery and security responsibility |
-| Build/operate a custom IdP | Maximum control | High complexity and security risk; inappropriate without demonstrated need |
+- `internal/httpapi/jwks_verifier.go` validates RS256 signatures against a remote JWKS and checks issuer, audience, expiry, not-before, and key ID.
+- `cmd/naeos-intelligence/main.go` reads `NAEOS_AUTH_ISSUER`, `NAEOS_AUTH_AUDIENCE`, and `NAEOS_AUTH_JWKS_URL`.
+- `internal/httpapi/auth.go` fails closed when the verifier is not configured and enforces route scopes.
+- Protected routes require `intelligence:read` or `intelligence:write`.
 
-**Provisional recommendation:** Use an established hosted/organization IdP for early access; do not build a custom IdP. Select the exact issuer only after partner and deployment requirements are known.
+## Required follow-up decisions — still open
 
-**Maintainer decision:** Open; do not select an issuer without a partner/deployment requirement.
-**Maintainer decision:** Accepted — hosted Supabase Auth in `naeos-crm-production` (`oruykkehukoiipldzcvc`, Singapore). `naeos.db` (`kqmhpsftijskesjdovjm`, Tokyo) remains the Intelligence database. The exact issuer/audience policy is still subject to IAM-03 and real-token verification. See `ADR-005-SUPABASE-AUTH-HOSTED-IDP.md`.
+- IAM-03: exact issuer and audience pinning per environment.
+- IAM-04/05: accepted by the 2026-11-22 amendment to ADR-0004 for the human-session API: canonical human principal is verified `iss + sub`; OAuth `client_id` is separate. Machine/service-principal support remains deferred.
+- IAM-06/07: single-tenant pilot or tenant model and trusted tenant binding.
+- IAM-08: authorization vocabulary and trusted scope/role mapping. Supabase user-editable `user_metadata` must never drive authorization; use server-controlled `app_metadata` or a trusted server-side mapping.
+- IAM-09: accepted for the read-only human-session API by the 2026-11-22 amendment to ADR-0004; owner key derives from verified `iss + sub`. Legacy records are not automatically reassigned.
+- IAM-10: complete claim validation, including required claims and `iat`/clock-skew policy.
+- IAM-11: token expiry, session revocation, JWKS cache and key-rotation/revocation response.
+- IAM-12: trusted identity propagation.
+- IAM-13: 401/403/404 denial and non-disclosure behavior.
+- IAM-14: audit attribution and retention.
 
-### IAM-03 — Issuer and audience policy
+## Security gates
 
-**Options:** single pinned issuer/audience per deployment; allowlisted multiple issuers/audiences.
+1. Keep production authentication fail-closed. Do not disable middleware or remove scope checks to make integration tests pass.
+2. Do not assume the project's active signing algorithm from its creation date. Confirm the active signing key is RSA/RS256 in Supabase Dashboard and confirm the JWKS contains a matching RSA public key.
+3. Verify a real access JWT from the selected project: `alg=RS256`, non-empty `kid`, exact `iss`, expected `aud`, `sub`, `exp`, and `nbf` where present.
+4. Do not deploy until scope claims or trusted authorization mapping are decided and tested. Supabase's default session JWT does not automatically grant NAEOS-specific API scopes.
+5. Do not use `user_metadata` for roles, scopes, tenant IDs, or any authorization decision.
+6. Keep Supabase secret keys out of browser code, logs, source control, and this repository.
+7. Require CI evidence for invalid signature, unsupported algorithm, unknown key, wrong issuer/audience, expiry, future not-before, missing identity, insufficient scope, JWKS outage, key rotation, and resource ownership.
+8. No production database schema changes are authorized by this ADR.
 
-**Provisional recommendation:** Pin issuer and audience per environment/deployment as the safer initial trust boundary. Expand to allowlisted multi-issuer only with explicit issuer-to-client/tenant binding and tests.
+## Deployment contract (selected project; activation still gated)
 
-**Maintainer decision:** Open; proposed policy is one configured issuer/audience per deployment, with actual values deferred.
+Candidate values for `naeos-crm-production` (`oruykkehukoiipldzcvc`; not yet approved for deployment):
 
-### IAM-04 / IAM-05 — Principal canonicalization and client semantics
+```env
+NAEOS_AUTH_ISSUER=https://oruykkehukoiipldzcvc.supabase.co/auth/v1
+NAEOS_AUTH_AUDIENCE=authenticated
+NAEOS_AUTH_JWKS_URL=https://oruykkehukoiipldzcvc.supabase.co/auth/v1/.well-known/jwks.json
+```
 
-**Options:** canonical principal as validated `iss + sub`; provider-specific stable mapping; conflated client/principal identity for machine-only service use.
+Confirm the actual `iss` and `aud` from a real access token and confirm the live JWKS contains the active RS256 public key before enabling any value. Keep all three unset in production until the signing-key, claim-mapping, and remaining IAM gates pass. The CRM project's own Data API authorization and cross-project Intelligence access are separate trust boundaries.
 
-**Provisional recommendation:** Namespace principal identity by issuer (validated `iss + sub` or a stable server-side mapping). Keep client identity distinct from principal. For machine-to-machine callers, define an explicit service principal instead of treating `client_id` as a human actor. Persist both actor and client where the audit model supports it.
+## Consequences
 
 **Maintainer decision:** Open; `client_id` versus `sub` and human/service actor mapping remain unresolved.
 
