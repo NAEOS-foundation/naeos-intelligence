@@ -23,6 +23,9 @@
 | [v0.3 field contract matrix](./NEVD_v0.3_FIELD_CONTRACT_MATRIX.md) | Observed field shapes and unresolved contract decisions. |
 | [v0.3 schema proposal notes](./NEVD_v0.3_SCHEMA_PROPOSAL_NOTES.md) | Non-normative schema design. |
 | [v0.2 field-role inventory proposal](./NEVD_v0.2_FIELD_ROLE_INVENTORY_PROPOSAL.md) | Proposal for all 55 field paths and leakage controls. |
+| [P0.4.3 AI generation and label lineage reconstruction](./NEVD_v0.3_P0_4_3_AI_GENERATION_AND_LABEL_LINEAGE_RECONSTRUCTION.md) | Separates owner assertions from recoverable generation and label-lineage evidence. |
+| [P0.4.4 owner verification evidence intake](./NEVD_v0.3_P0_4_4_OWNER_VERIFICATION_EVIDENCE_INTAKE.md) | Captures present-day owner recollection and inventories historical artifacts without fabricating review records. |
+| [P0.5 label leakage and owner verification audit](./NEVD_v0.3_P0_5_LABEL_LEAKAGE_AND_OWNER_VERIFICATION_AUDIT.md) | Records target-proxy risks and limits of current label-verification evidence. |
 | [human adjudication protocol proposal](./NEVD_v0.2_HUMAN_ADJUDICATION_PROTOCOL_PROPOSAL.md) | Independent review and adjudication workflow. |
 | [annotation guideline draft](./NEVD_v0.2_ANNOTATION_GUIDELINE_DRAFT.md) | Reviewer-facing draft; requires owner ratification. |
 | [annotation template](./NEVD_v0.2_annotation_template.csv) | Empty append-only annotation record template. |
@@ -54,5 +57,6 @@
 3. Approve predicate semantics, null/absent meanings, reason-code definitions, and reviewer guideline.
 4. Assign two independent reviewers and an adjudicator.
 5. Approve acceptance thresholds for inter-annotator agreement and unresolved cases.
+6. Complete the P0.4.4 owner verification evidence intake where recollection or retained artifacts permit; unknown historical facts must remain `NOT_KNOWN` or `NOT_RETAINED`.
 
 **Current conclusion:** CI proves automated checks pass on the tested commits. It does not prove semantic correctness, human adjudication, or benchmark suitability. The dataset remains pre-release.
