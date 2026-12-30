@@ -13,7 +13,7 @@ The audit confirms material target-proxy risks and unresolved label-lineage evid
 - `claim.expected` is an exact observed proxy for all three target classes.
 - `change_event.changed` perfectly separates VALID from INVALID in the observed sample; INDETERMINATE is mixed.
 - Other fields show cross-class combinations that require predicate-specific semantics; they cannot be treated as simple validity indicators.
-- The owner confirms that AI generated the labels and the owner personally verified them **on a sample basis, not by checking all 1,500 labels individually**. The sample size, selection method, coverage across classes/scenarios, criteria, correction history, and retained review evidence are not yet documented.
+- The owner confirms that AI generated the labels and the owner personally verified them **on a sample basis, not by checking all 1,500 labels individually**. The owner currently estimates the sample at approximately 80 records (“if remembered correctly”); this is an uncertain owner recollection, not an exact count or contemporaneous evidence. At 80/1,500 the nominal proportion is approximately 5.33%, but the sample manifest, selection method, class/scenario/split coverage, criteria, correction history, and retained review evidence remain undocumented.
 - Whether AI label generation used the same prompts, templates, or latent rules that generated the record fields is unknown. Potential circularity remains open.
 - The initial feature allowlist remains empty: **0 approved / 55 observed paths**.
 
@@ -86,7 +86,7 @@ The current register excludes identifiers, split/evaluation metadata, and label-
 
 ### Not established by retained evidence
 
-- Sample size and exact record IDs included in the sample.
+- Exact sample size and record IDs. The owner currently estimates approximately 80 records, but explicitly qualifies the recollection; treat 80 as an estimate, not an established count.
 - Sampling method (random, stratified, convenience, risk-based, or other).
 - Class/scenario/split coverage and whether the sample was representative.
 - Whether verification was blind to AI labels/rationales.
@@ -106,7 +106,7 @@ The next evidence gate is a controlled owner-supplied verification statement and
 
 | Item | Required clarification/evidence | If unavailable |
 |---|---|---|
-| Verification coverage | Sample-based review is confirmed; establish sample size, exact record IDs, selection method, and class/scenario/split coverage | Record `NOT_KNOWN` or `NOT_RETAINED`; do not imply all 1,500 were reviewed |
+| Verification coverage | Sample-based review is confirmed; owner estimates approximately 80 records, not exact. Establish exact count if recoverable, record IDs, selection method, and class/scenario/split coverage | Preserve “approximately 80, owner-reported estimate” and mark exact count/method/coverage `NOT_KNOWN` or `NOT_RETAINED`; do not imply all 1,500 were reviewed |
 | Verification criteria | Identify the actual rules/guideline used at the time and its version, if any | Do not substitute the current draft guideline |
 | Review artifacts | Existing notes, exports, checklists, or correction records with stable references and digests | Record absence; do not recreate historical logs |
 | Corrections | Identify whether any labels were changed and preserve before/after lineage | State no retained evidence or not known |
@@ -131,7 +131,7 @@ Do not create retroactive timestamps, prompts, reviewer identities, or per-recor
 | Direct proxy controls | EXCLUDE — enforced by current feature policy |
 | Cross-field semantic anomalies | OPEN — predicate-specific human review required |
 | AI label authorship | OWNER_ASSERTED |
-| Owner human verification | OWNER_ASSERTED — sample-based only; sample size, selection method, and protocol not evidenced |
+| Owner human verification | OWNER_ASSERTED — sample-based; approximately 80 records by uncertain owner recollection; exact count, selection method, and protocol not evidenced |
 | Independent annotation/adjudication | NOT ESTABLISHED |
 | Generation/label circularity | UNRESOLVED |
 | Approved model inputs | 0/55 |
