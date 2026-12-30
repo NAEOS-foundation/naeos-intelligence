@@ -1,7 +1,7 @@
 # NEVD v0.2 Audit and Human Review Pack
 
 **Status:** PRE-RELEASE / NOT BENCHMARK-READY  
-**PR:** [#93](https://github.com/NAEOS-foundation/naeos-intelligence/pull/93) — keep draft/open until release gates pass and owner approves.  
+**Implementation PR:** [#93](https://github.com/NAEOS-foundation/naeos-intelligence/pull/93) — merged on 2026-12-27. This merge delivered the read-only validation workflow; it did **not** approve the dataset, labels, model inputs, benchmark, or public release.  
 **Immutable source archive SHA-256:** `611d94ccee5b60c9333e9d38ec48e41dc03b91b1e02869abf2ca6401bf82a073`
 
 ## Evidence baseline
@@ -45,7 +45,7 @@
 3. Do not start live annotation until the owner approves the guideline and supplies predicate/reason-code definitions.
 4. Exclude target-side labels and potential target proxies from model inputs unless a task-specific protocol explicitly justifies otherwise.
 5. Do not claim benchmark readiness or release while any required gate remains open.
-6. Do not merge PR #93 without explicit owner approval.
+6. PR #93 is already merged. Any future semantic, dataset, or benchmark release change requires its own review and explicit owner approval; do not treat the implementation merge as release authorization.
 
 ## Immediate owner decisions
 
