@@ -68,7 +68,7 @@ Current label-process classification:
 
 - Label authoring: owner-asserted AI-generated.
 - Human verification: owner-asserted verification by the dataset owner.
-- Verification was sample-based; all 1,500 labels were not individually checked. Sample size, sampled record IDs, and selection method: not yet documented.
+- Verification was sample-based; all 1,500 labels were not individually checked. The owner now estimates the sample at approximately 80 records, with uncertainty (“if remembered correctly”). Treat 80 as an owner-reported estimate only, not an exact count or verified sample manifest. Sampling method, sampled record IDs, and class/scenario/split coverage remain unknown.
 - Verification criteria/guideline version and evidence references: not yet documented.
 - Whether labels were corrected after verification, and how corrections were tracked: not yet documented.
 - Independent second annotator, blinded review, inter-annotator agreement, and formal adjudication: not established.
@@ -113,7 +113,7 @@ A prospective workflow must use a new dataset version. It must not silently rewr
 
 ## 8. Remaining label-verification evidence
 
-The high-level pathway is now owner-asserted: AI generated the labels, and the dataset owner verified them. The remaining work is evidentiary, not another choice among label-authoring pathways. Establish, where records exist, the verification scope (including whether every record was checked), criteria/guideline, review date evidence, corrections, and retained review artifacts. If these were not retained, record that limitation explicitly. Do not retroactively create review logs or timestamps.
+The high-level pathway is now owner-asserted: AI generated the labels, and the dataset owner verified them. The remaining work is evidentiary, not another choice among label-authoring pathways. Establish, where records exist, the verification scope (the owner currently estimates approximately 80 sampled records, not an exact evidenced count), sampled record IDs, selection method, class/scenario/split coverage, criteria/guideline, review date evidence, corrections, and retained review artifacts. If these were not retained, record that limitation explicitly. Do not retroactively create review logs or timestamps.
 
 ## 9. Approval boundary
 
